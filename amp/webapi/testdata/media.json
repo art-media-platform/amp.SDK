@@ -32,6 +32,11 @@
     "Units": 2,
     "Cell": "z41s2udrrbg06q1qry3f1rvg7vtt1jcwuz0pqj8my77ry1yrn13q4e67n47xrnyf2cy29fze1me36"
   },
+  "UploadsNodeResponse": {
+    "PlanetID": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+    "MemberID": "0j248-j28j2-48j36d-tm6e2-48j24",
+    "Node": "5fjvh-0f062-u9s2dg-ttrqp-v5wqk"
+  },
   "Tag.mediaResponse": {
     "UID": "06efv-w28sb-60036d-tm6dt-m6dtm",
     "I": 1048576,

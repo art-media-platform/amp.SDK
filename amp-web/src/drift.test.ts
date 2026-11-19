@@ -243,6 +243,12 @@ const SHAPES: Record<string, ShapeSpec> = {
     required: [],
     optional: ['UID', 'I', 'J', 'K', 'Units', 'ContentTypeRaw', 'URI', 'Text', 'Cell'],
   },
+  // GET /api/v1/uploads/node: the member's uploads node on the planet, which
+  // only the node derives.
+  UploadsNodeResponse: {
+    required: ['PlanetID', 'MemberID', 'Node'],
+    optional: [],
+  },
 
   // Operator tier — Go-only by ruling (see OPERATOR_GO_ONLY below): these
   // assert the Go wire shape so the fixtures stay honest, and deliberately

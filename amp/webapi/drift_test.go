@@ -72,6 +72,7 @@ var shapeCtors = map[string]func() any{
 	"FederationPeersResponse": func() any { return &webapi.FederationPeersResponse{} },
 	"MediaResolveRequest":     func() any { return &webapi.MediaResolveRequest{} },
 	"UploadResponse":          func() any { return &webapi.UploadResponse{} },
+	"UploadsNodeResponse":     func() any { return &webapi.UploadsNodeResponse{} },
 	"Tag":                     func() any { return &amp.Tag{} },
 
 	// Node operator tier (Go-only by design — see testdata/operator-go-only.json;

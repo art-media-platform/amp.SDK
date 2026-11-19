@@ -405,6 +405,15 @@ func (resp *UploadResponse) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// UploadsNodeResponse is the body of GET /api/v1/uploads/node: Node is
+// MemberID's uploads node on PlanetID (std.UploadsNode), the channel a client
+// lists its uploads by.  Only the node derives it (AD-app-www §3.4).
+type UploadsNodeResponse struct {
+	PlanetID tag.UID `json:"PlanetID"`
+	MemberID tag.UID `json:"MemberID"`
+	Node     tag.UID `json:"Node"`
+}
+
 // SubscribeFrame is the WebSocket fan-out shape for /ws.  Clients send
 // {Type:"subscribe"|"unsubscribe", Channel, Attr}; the server pushes
 // {Type:"update"|"delete"|"withdraw", Channel, Attr, ItemID, Value?, EditID?,
