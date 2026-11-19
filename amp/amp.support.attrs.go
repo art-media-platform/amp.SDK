@@ -342,6 +342,21 @@ func (terms *EpochTerms) EffectiveAdmission() MemberAdmission {
 	return terms.Admission
 }
 
+// Ceiling returns the highest GrantedAccess a root Admin's invite may carry
+// and still be admitted unattended under this posture; false when no root
+// Admin's invite is: DelegatedFoundersOnly, or a value this binary does not
+// know (AOM SD-invite-governance.md §5.3).
+func (posture DelegatedAdmission) Ceiling() (Access, bool) {
+	switch posture {
+	case DelegatedAdmission_DelegatedUpToReadWrite:
+		return Access_ReadWrite, true
+	case DelegatedAdmission_DelegatedUpToModerator:
+		return Access_Moderator, true
+	default:
+		return Access_NotAllowed, false
+	}
+}
+
 // PlanetEpoch's verbatim sign/verify (SignedBytes, VerifyCoSignature,
 // AssembleEpoch, VerifyCharterContinuity, the Charter/Terms accessors) lives in
 // amp.support.epoch.go — the three-layer model signs the stored Charter/Terms

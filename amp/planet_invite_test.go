@@ -68,3 +68,24 @@ func TestVaultConfig_BootstrapTTL_DefaultAndOverride(t *testing.T) {
 		t.Errorf("explicit 3600s override: got %v want %v", got, want)
 	}
 }
+
+// A root Admin's invite posture maps each value to its ceiling; FoundersOnly
+// and a value this binary does not know follow no root Admin's invite.
+func TestDelegatedAdmission_Ceiling(t *testing.T) {
+	cases := []struct {
+		posture  amp.DelegatedAdmission
+		ceiling  amp.Access
+		followed bool
+	}{
+		{amp.DelegatedAdmission_DelegatedUpToReadWrite, amp.Access_ReadWrite, true},
+		{amp.DelegatedAdmission_DelegatedUpToModerator, amp.Access_Moderator, true},
+		{amp.DelegatedAdmission_DelegatedFoundersOnly, amp.Access_NotAllowed, false},
+		{amp.DelegatedAdmission(7), amp.Access_NotAllowed, false},
+	}
+	for _, tc := range cases {
+		ceiling, followed := tc.posture.Ceiling()
+		if ceiling != tc.ceiling || followed != tc.followed {
+			t.Errorf("%v.Ceiling() = (%v, %v), want (%v, %v)", tc.posture, ceiling, followed, tc.ceiling, tc.followed)
+		}
+	}
+}

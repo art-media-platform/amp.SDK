@@ -468,6 +468,22 @@ enum MemberAdmission {
 }
 
 
+// DelegatedAdmission is the planet's per-epoch posture for a root Admin's
+// invite: which grants an invite a root Admin authored may carry and still be
+// admitted unattended by a founder's node (H6), its act founder-signed.  A
+// join above the posture waits for a founder's `amp invite admit`.  It lives
+// in EpochTerms, like MemberAdmission, because who admits members is a
+// governance act; only the producer reads it — no receiver's verdict on an
+// admission act depends on it (AOM SD-invite-governance.md §5.3).  Admin is
+// never a value; a founder's own invite is not measured against it.  An
+// unknown value is read as DelegatedFoundersOnly.
+enum DelegatedAdmission {
+    DelegatedUpToReadWrite = 0; // a root Admin's invite granting ReadWrite or below is followed
+    DelegatedFoundersOnly  = 1; // no root Admin's invite is followed
+    DelegatedUpToModerator = 2; // a root Admin's invite granting Moderator or below is followed
+}
+
+
 // PrivacyMode is a planet's lifetime-fixed payload-confidentiality posture, set
 // at genesis in PlanetCharter and never changed (a planet that wants to switch
 // forks instead).  Confidential and Public are the endpoints; the reserved 1–6
@@ -819,6 +835,12 @@ message EpochTerms {
     // introducing epoch's own EpochTag (a Confidential genesis, or one later
     // rotation), then carried unchanged by every rotation.
     Tag                 ContentSealedSince = 34;
+
+    // Root-Admin invite posture asserted by this epoch's quorum (see
+    // DelegatedAdmission); carried to the successor.  0 is
+    // DelegatedUpToReadWrite, a value, not an unset.  A rotation that returns
+    // the planet to 0 names the field by path (TermsChange.Paths).
+    DelegatedAdmission  DelegatedAdmission = 35;
 }
 
 

@@ -223,6 +223,35 @@ func TestNextEpochTerms_PathClears(t *testing.T) {
 	assertTerms(t, "no paths: zero terms carry", got, rotationNext())
 }
 
+// DelegatedAdmission (35) carries; a template's nonzero value replaces it; a
+// zero template value carries, so only a path returns the planet to 0,
+// DelegatedUpToReadWrite (SD-invite-governance §5.3).
+func TestNextEpochTerms_DelegatedAdmission(t *testing.T) {
+	prev := rotationPrev()
+	prev.DelegatedAdmission = amp.DelegatedAdmission_DelegatedFoundersOnly
+	want := rotationNext()
+	want.DelegatedAdmission = amp.DelegatedAdmission_DelegatedFoundersOnly
+	assertTerms(t, "carried", nextTerms(t, prev, amp.TermsChange{}), want)
+
+	got := nextTerms(t, prev, amp.TermsChange{
+		Template: &amp.EpochTerms{DelegatedAdmission: amp.DelegatedAdmission_DelegatedUpToModerator},
+	})
+	want.DelegatedAdmission = amp.DelegatedAdmission_DelegatedUpToModerator
+	assertTerms(t, "template sets", got, want)
+
+	got = nextTerms(t, prev, amp.TermsChange{
+		Template: &amp.EpochTerms{DelegatedAdmission: amp.DelegatedAdmission_DelegatedUpToReadWrite},
+	})
+	want.DelegatedAdmission = amp.DelegatedAdmission_DelegatedFoundersOnly
+	assertTerms(t, "no paths: a zero value carries", got, want)
+
+	got = nextTerms(t, prev, amp.TermsChange{
+		Paths: []string{"DelegatedAdmission"},
+	})
+	want.DelegatedAdmission = amp.DelegatedAdmission_DelegatedUpToReadWrite
+	assertTerms(t, "a path returns it to 0", got, want)
+}
+
 // A nested path replaces its leaf and keeps the leaf's siblings and the
 // parent's unknown fields; a leaf list or message replaces whole, never
 // merged.  Without paths a set message term replaces whole.

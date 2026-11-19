@@ -33,7 +33,7 @@ import (
 
 // goldenFrameHex is the FRAME of goldenEpoch: u64BE(len Charter), the Charter
 // in 32-byte lines, u64BE(len Terms), the Terms.  Whitespace is layout only.
-// Oracle: the proto3 encoder over the goldenLayers values; 1020 bytes.
+// Oracle: the proto3 encoder over the goldenLayers values; 1023 bytes.
 const goldenFrameHex = `
 	0000000000000183
 	080112121973370000000000002178030000000000001a1219aa000000000000
@@ -49,7 +49,7 @@ const goldenFrameHex = `
 	6e652e32250a23e201204d656d6265727320617574686f723b20616e796f6e65
 	206d617920726561642e421219fe0f00000000000021ff0f0000000000004801
 	520101
-	0000000000000269
+	000000000000026c
 	0801121219aaaa00000000000021bbbb0000000000001a121911110000000000
 	0021222200000000000020073220b4434e19a4d7c29441bdacdb93059adcd1cc
 	379c9645c454f06f990f09b48e2939bdcc3ab62bc98d18419fa0a3fff85320e2
@@ -69,7 +69,7 @@ const goldenFrameHex = `
 	12177661756c742e706c616e65742e746f6f6c733a3531393362170a03756470
 	12103230332e302e3131332e373a3531393368808080808002800280ceda038a
 	0212191c00000000000000211d0000000000000092021219aaaa000000000000
-	21bbbb000000000000
+	21bbbb000000000000980202
 `
 
 // goldenCharterHashHex = blake2s-256(Charter), the CharterHash in the Terms.
@@ -77,13 +77,13 @@ const goldenCharterHashHex = "b4434e19a4d7c29441bdacdb93059adc" +
 	"d1cc379c9645c454f06f990f09b48e29"
 
 // goldenDigestHex is goldenEpoch's CoSignatureDigest:
-// blake2s-256(0x10 ‖ "amp.sig.epoch.v1" ‖ u32BE(1020) ‖ FRAME).
-const goldenDigestHex = "0c3a1ad48923f30d6dbba75de7b8f990" +
-	"2ef005284fde0eb648c46dd80aef150f"
+// blake2s-256(0x10 ‖ "amp.sig.epoch.v1" ‖ u32BE(1023) ‖ FRAME).
+const goldenDigestHex = "e13d51c2f8139edc5d6135663f71c8bd" +
+	"f821a5d48d3137d7d07ec1db9cd1e223"
 
 // goldenFrameSHA3Hex is the FRAME of goldenEpochUnder(HashKitID_SHA3_256): the
 // Terms carry HashKit (field 5, `28 03`) and CharterHash = sha3-256(Charter).
-// Oracle: the proto3 encoder; 1022 bytes.
+// Oracle: the proto3 encoder; 1025 bytes.
 const goldenFrameSHA3Hex = `
 	0000000000000183
 	080112121973370000000000002178030000000000001a1219aa000000000000
@@ -99,7 +99,7 @@ const goldenFrameSHA3Hex = `
 	6e652e32250a23e201204d656d6265727320617574686f723b20616e796f6e65
 	206d617920726561642e421219fe0f00000000000021ff0f0000000000004801
 	520101
-	000000000000026b
+	000000000000026e
 	0801121219aaaa00000000000021bbbb0000000000001a121911110000000000
 	002122220000000000002007280332206c84902711077e3e9ed3f79bd925eb8e
 	73ad9a56c0461af8912408605db2b27239bdcc3ab62bc98d18419fa0a3fff853
@@ -119,7 +119,7 @@ const goldenFrameSHA3Hex = `
 	637012177661756c742e706c616e65742e746f6f6c733a3531393362170a0375
 	647012103230332e302e3131332e373a3531393368808080808002800280ceda
 	038a0212191c00000000000000211d0000000000000092021219aaaa00000000
-	000021bbbb000000000000
+	000021bbbb000000000000980202
 `
 
 // goldenCharterHashSHA3Hex = sha3-256(Charter).
@@ -127,9 +127,9 @@ const goldenCharterHashSHA3Hex = "6c84902711077e3e9ed3f79bd925eb8e" +
 	"73ad9a56c0461af8912408605db2b272"
 
 // goldenDigestSHA3Hex is the SHA3 variant's CoSignatureDigest:
-// sha3-256(0x10 ‖ "amp.sig.epoch.v1" ‖ u32BE(1022) ‖ FRAME).
-const goldenDigestSHA3Hex = "d5f900d83c3be3508db6670e6ba14476" +
-	"ea1c813044266273b590deb857c7f2a3"
+// sha3-256(0x10 ‖ "amp.sig.epoch.v1" ‖ u32BE(1025) ‖ FRAME).
+const goldenDigestSHA3Hex = "00ed7fd9b5bc37ca86ec17756ddd27e8" +
+	"d31f0a967ea193aea558e60972e63ee6"
 
 // genesisFrameHex is the FRAME of genesisLayers under the default Blake2s_256.
 // Oracle: the proto3 encoder; 367 bytes.
@@ -166,10 +166,10 @@ const (
 // goldenCoSignatureHex is the RFC 8032 TEST 1 key's Ed25519 signature over
 // goldenDigestHex.  Oracle: OpenSSL 3.6.2 `pkeyutl -sign -rawin` (the same
 // method reproduces RFC 8032 TEST 2).
-const goldenCoSignatureHex = "8943819a86debcdb0cb54af591d93cbd" +
-	"a4e877e455c36011155b27cbb0362c5a" +
-	"20a1ed0fd0d63c2d6b3e2e500b40363f" +
-	"ce12d2fe988e53b3b15325325086ea0f"
+const goldenCoSignatureHex = "62f319082a1532d381cefd55bea50815" +
+	"d9650f38a815a14c41f8b9f2cb74397c" +
+	"eb7803abb948bda88c3350046a70fcca" +
+	"01d10279799eb3dc4d3ee5dfcce06b0f"
 
 // goldenLayers returns the golden epoch's layers: a fully-populated epoch
 // envelope (rotation-shaped: PreviousEpoch and EpochHeight are set, so
@@ -287,6 +287,7 @@ func goldenLayers() (*amp.PlanetCharter, *amp.EpochTerms) {
 		MaxGracePeriod:     90 * 86400,
 		LicenseClass:       tagWithUID(0x1C, 0x1D),
 		ContentSealedSince: tagWithUID(0xAAAA, 0xBBBB),
+		DelegatedAdmission: amp.DelegatedAdmission_DelegatedUpToModerator,
 	}
 	return charter, terms
 }
