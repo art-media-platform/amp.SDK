@@ -1,6 +1,7 @@
 package std
 
 import (
+	"encoding/binary"
 	"fmt"
 	"io"
 	"sort"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/art-media-platform/amp.SDK/amp"
 	"github.com/art-media-platform/amp.SDK/stdlib/data"
+	"github.com/art-media-platform/amp.SDK/stdlib/safe"
 	"github.com/art-media-platform/amp.SDK/stdlib/tag"
 	"github.com/art-media-platform/amp.SDK/stdlib/task"
 )
@@ -153,13 +155,42 @@ func WriteMediaRecord(tx *amp.TxMsg, node tag.UID, ref *amp.BlobRef, rec MediaRe
 	return tx.Upsert(node, Attr.ItemLabels.ID, tag.UID{}, labels)
 }
 
-// UploadsNode is the node a web upload's BlobRef cell lands on by default: the
-// uploading member's own child of the uploads root, the tag-name path
-// uploads/<member.Base32()> — the channel string a web client names, which the
-// node parses (tag.ParseUID) to this UID.  member is the identity that authors
-// the cell on the planet (amp.Session.PlanetMember), AD-app-www §3.4.
-func UploadsNode(member tag.UID) tag.UID {
-	return Attr.Uploads.With("/" + member.Base32()).ID
+// uploadsNodeDomain is the uploads family's hash domain; another owner-bound family takes its own domain and
+// its own family tag.
+const uploadsNodeDomain = "amp.uploads-node.v1"
+
+// UploadsNode is the node a web upload's BlobRef cell lands on by default: member's own uploads node on the
+// planet.  The address names its owner: UploadsFamily in the top 32 bits, then 96 hash bits of (planetID,
+// member), so write authority on it is read from the planet, the author and the address alone (AOM
+// SD-channel-governance.md §4.1).  member is the identity that authors the cell on the planet
+// (amp.Session.PlanetMember), AD-app-www §3.4.
+func UploadsNode(planetID, member tag.UID) tag.UID {
+	return ownerBoundNode(uploadsNodeDomain, UploadsFamily, planetID, member)
+}
+
+// IsUploadsNode reports whether node lies in the uploads family: some member's uploads node on some planet.
+func IsUploadsNode(node tag.UID) bool {
+	return uint32(node[0]>>32) == UploadsFamily
+}
+
+// ownerBoundNode derives owner's node in a family on planetID: the family tag in the top 32 bits, then the
+// leftmost 96 bits of the hash of domain, planetID and owner (each UID as its 16 big-endian bytes).  The
+// hash kit is fixed for every planet, so a node derives one address whatever kit its planet names.
+func ownerBoundNode(domain string, family uint32, planetID, owner tag.UID) tag.UID {
+	kit, err := safe.NewHashKit(safe.HashKitID_Blake2s_256)
+	if err != nil {
+		panic(err) // stdlib/safe registers this kit at init
+	}
+	preimage := make([]byte, 0, len(domain)+2*tag.UID_Size)
+	preimage = append(preimage, domain...)
+	preimage = planetID.AppendTo(preimage)
+	preimage = owner.AppendTo(preimage)
+	kit.Hasher.Write(preimage)
+	digest := kit.Hasher.Sum(nil)
+	return tag.UID{
+		uint64(family)<<32 | uint64(binary.BigEndian.Uint32(digest[0:4])),
+		binary.BigEndian.Uint64(digest[4:12]),
+	}
 }
 
 // A MediaAsset is the parameter block for CommitMediaAsset: one streamed media blob

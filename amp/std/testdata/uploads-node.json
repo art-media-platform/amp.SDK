@@ -1,0 +1,187 @@
+{
+  "Comment": "Golden vectors for std.UploadsNode, computed by Python hashlib.blake2s (digest_size=32), never by the SDK: preimage = Domain (ASCII) || planet (16 bytes, big-endian) || member (16 bytes, big-endian); digest = BLAKE2s-256(preimage); Family = 0x80000000 | BE32(BLAKE2s-256(Domain)[0:4]); node word 0 = (Family << 32) | BE32(digest[0:4]); node word 1 = BE64(digest[4:12]). UIDs appear in Base32 and as two big-endian hex words.",
+  "Domain": "amp.uploads-node.v1",
+  "Family": "0xAE8EE007",
+  "Vectors": [
+    {
+      "Name": "zero planet, zero member",
+      "Planet": "0",
+      "PlanetWords": [
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "Member": "0",
+      "MemberWords": [
+        "0x0000000000000000",
+        "0x0000000000000000"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310000000000000000000000000000000000000000000000000000000000000000",
+      "DigestHex": "a4ac0bc6f578b594b4b9a1d5a75ad3ccbe7f6cb516e0a34b682e03d81e7a41d2",
+      "Node": "5fjvh-0g95d-1g3gby-5pkku-cm8fp",
+      "NodeWords": [
+        "0xAE8EE007A4AC0BC6",
+        "0xF578B594B4B9A1D5"
+      ]
+    },
+    {
+      "Name": "small values",
+      "Planet": "00000-00000-000000-00000-00001",
+      "PlanetWords": [
+        "0x0000000000000000",
+        "0x0000000000000001"
+      ],
+      "Member": "00000-00000-000000-00000-00001",
+      "MemberWords": [
+        "0x0000000000000000",
+        "0x0000000000000001"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310000000000000000000000000000000100000000000000000000000000000001",
+      "DigestHex": "47ab64224bf86d35e0e1160dad641d18b0e74a45d95a621f65b39bb9f0669074",
+      "Node": "5fjvh-0fjxc-dhj4ry-3e6rh-f25he",
+      "NodeWords": [
+        "0xAE8EE00747AB6422",
+        "0x4BF86D35E0E1160D"
+      ]
+    },
+    {
+      "Name": "member M on planet A",
+      "Planet": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+      "PlanetWords": [
+        "0x0123456789ABCDEF",
+        "0xFEDCBA9876543210"
+      ],
+      "Member": "0j248-j28j2-48j36d-tm6e2-48j24",
+      "MemberWords": [
+        "0x1111111122222222",
+        "0x3333333344444444"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310123456789abcdeffedcba987654321011111111222222223333333344444444",
+      "DigestHex": "00c2d270263f39bdabb2f2d2d63e4904bda13759be21b825829f03a34f4073d7",
+      "Node": "5fjvh-0f062-u9s2dg-ttrqp-v5wqk",
+      "NodeWords": [
+        "0xAE8EE00700C2D270",
+        "0x263F39BDABB2F2D2"
+      ]
+    },
+    {
+      "Name": "member M with its low bit flipped on planet A",
+      "Planet": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+      "PlanetWords": [
+        "0x0123456789ABCDEF",
+        "0xFEDCBA9876543210"
+      ],
+      "Member": "0j248-j28j2-48j36d-tm6e2-48j25",
+      "MemberWords": [
+        "0x1111111122222222",
+        "0x3333333344444445"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310123456789abcdeffedcba987654321011111111222222223333333344444445",
+      "DigestHex": "97553e424f1c337ca61ecf98d342bdae41213b5a659a4bbd42a0bfbf3ba56e5b",
+      "Node": "5fjvh-0g5up-7t14y7-1mgkm-1xmws",
+      "NodeWords": [
+        "0xAE8EE00797553E42",
+        "0x4F1C337CA61ECF98"
+      ]
+    },
+    {
+      "Name": "planet and member swapped: planet M, member A",
+      "Planet": "0j248-j28j2-48j36d-tm6e2-48j24",
+      "PlanetWords": [
+        "0x1111111122222222",
+        "0x3333333344444444"
+      ],
+      "Member": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+      "MemberWords": [
+        "0x0123456789ABCDEF",
+        "0xFEDCBA9876543210"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e7631111111112222222233333333444444440123456789abcdeffedcba9876543210",
+      "DigestHex": "1a9ba7b81738c6fed619b7e8d3ebdc631853403e2321232514c61f3d8a0a1687",
+      "Node": "5fjvh-0f6nv-nyw1ff-66zvc-1mez8",
+      "NodeWords": [
+        "0xAE8EE0071A9BA7B8",
+        "0x1738C6FED619B7E8"
+      ]
+    },
+    {
+      "Name": "member M on planet B",
+      "Planet": "0g3sq-mskuu-e5w8g5-p5qm1-x5sgh",
+      "PlanetWords": [
+        "0x0F1E2D3C4B5A6978",
+        "0x8796A5B4C3D2E1F0"
+      ],
+      "Member": "0j248-j28j2-48j36d-tm6e2-48j24",
+      "MemberWords": [
+        "0x1111111122222222",
+        "0x3333333344444444"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310f1e2d3c4b5a69788796a5b4c3d2e1f011111111222222223333333344444444",
+      "DigestHex": "edf1a8f54cb11952af4403f91c7781d32383c4d7b3a99973c660399fdb3883f5",
+      "Node": "5fjvh-0gvgj-p3untd-8tbbr-n80zt",
+      "NodeWords": [
+        "0xAE8EE007EDF1A8F5",
+        "0x4CB11952AF4403F9"
+      ]
+    },
+    {
+      "Name": "time-minted member, first of one second",
+      "Planet": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+      "PlanetWords": [
+        "0x0123456789ABCDEF",
+        "0xFEDCBA9876543210"
+      ],
+      "Member": "0001p-gv1q0-28u5dy-e2qg2-ectrr",
+      "MemberWords": [
+        "0x00006AFD86C01234",
+        "0x5679A2B3C4D5E6F7"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310123456789abcdeffedcba987654321000006afd86c012345679a2b3c4d5e6f7",
+      "DigestHex": "2e98047757b5eaddcca2465ca06ab2384186565f2145234c3bd1469fcefa9a8f",
+      "Node": "5fjvh-0fcns-0jvpge-gbvr6-b4jkw",
+      "NodeWords": [
+        "0xAE8EE0072E980477",
+        "0x57B5EADDCCA2465C"
+      ]
+    },
+    {
+      "Name": "time-minted member, second of one second",
+      "Planet": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+      "PlanetWords": [
+        "0x0123456789ABCDEF",
+        "0xFEDCBA9876543210"
+      ],
+      "Member": "0001p-gv1q0-28u5dy-hc3hq-mwmuh",
+      "MemberWords": [
+        "0x00006AFD86C01234",
+        "0x567A0B1C2D3E4F50"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310123456789abcdeffedcba987654321000006afd86c01234567a0b1c2d3e4f50",
+      "DigestHex": "0f20d8216a69f2a6fc6f9ba2b7c2784c842a7a1154621ecbe9110c4ca2b18361",
+      "Node": "5fjvh-0f3t0-v0hqnu-gknvy-6z6x2",
+      "NodeWords": [
+        "0xAE8EE0070F20D821",
+        "0x6A69F2A6FC6F9BA2"
+      ]
+    },
+    {
+      "Name": "MaxID as member",
+      "Planet": "014e2-qg2ec-trrzxr-5um1v-58dhh",
+      "PlanetWords": [
+        "0x0123456789ABCDEF",
+        "0xFEDCBA9876543210"
+      ],
+      "Member": "7zzzz-zzzzz-zzzzzz-zzzzz-zzzzh",
+      "MemberWords": [
+        "0xFFFFFFFFFFFFFFFF",
+        "0xFFFFFFFFFFFFFFF0"
+      ],
+      "PreimageHex": "616d702e75706c6f6164732d6e6f64652e76310123456789abcdeffedcba9876543210fffffffffffffffffffffffffffffff0",
+      "DigestHex": "5b6347b3014460a66d127119a61ca15409276d29595df5353fea670eb1b75543",
+      "Node": "5fjvh-0fqv3-8yth2j-30ntq-j4w8t",
+      "NodeWords": [
+        "0xAE8EE0075B6347B3",
+        "0x014460A66D127119"
+      ]
+    }
+  ]
+}

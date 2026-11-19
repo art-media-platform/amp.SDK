@@ -286,10 +286,6 @@ tags Attr {
         BlobProgress "BlobProgress" // the ?progress=1 pin's observation, latest-wins at one item (AD-app-www §6.10)
     }
 
-    // The web uploads root: a web upload's BlobRef cell lands on its author's
-    // own child node, uploads/<member> (std.UploadsNode, AD-app-www §3.4).
-    Uploads "uploads"
-
     // The node's own operational records.  Credentials: one sealed cell per
     // provider (ItemID = the provider name, e.g. `sendgrid`, `frisky`) on
     // the node operator's confidential planet — a safe.SealedValue box whose
@@ -367,6 +363,15 @@ const BlobProgress {
     int32 BandHeldMin           = 16;    // state values 16–23: held (blocked on something that may clear)
     int32 BandTerminalMin       = 24;    // state values 24–31: terminal (the pull ended)
     int32 BandMax               = 31;    // a value past this has no band
+}
+
+// A member's uploads node (std.UploadsNode; AOM AD-app-www.md §3.4)
+// is an owner-bound address: Family in the UID's top 32 bits, then 96 hash
+// bits of (planet, member).  Family is the leftmost 32 bits of the hash of
+// "amp.uploads-node.v1" with the top bit set, so no time-minted UID lands in
+// the family.
+const Uploads {
+    uint32 Family = 0xAE8EE007;
 }
 
 const Asset {
