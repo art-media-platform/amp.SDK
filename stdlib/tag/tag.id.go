@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math/bits"
 	"regexp"
 	"strings"
@@ -410,14 +411,39 @@ func init() {
 	gEntropy.Store(binary.LittleEndian.Uint64(seed[:]))
 }
 
+// NewID returns a random UID outside every reserved family (IsReserved).
 func NewID() UID {
-	var seed [16]byte
-	rand.Read(seed[:])
-	uid := UID{
-		binary.LittleEndian.Uint64(seed[:8]),
-		binary.LittleEndian.Uint64(seed[8:]),
+	return newID(rand.Reader)
+}
+
+// newID mints the first 16-byte draw from entropy that lies outside every reserved family.
+func newID(entropy io.Reader) UID {
+	for {
+		seed := [16]byte{}
+		io.ReadFull(entropy, seed[:])
+		uid := UID{
+			binary.LittleEndian.Uint64(seed[:8]),
+			binary.LittleEndian.Uint64(seed[8:]),
+		}
+		if !uid.IsReserved() {
+			return uid
+		}
 	}
-	return uid
+}
+
+// Reserved families — mirrored from amp/std to avoid import cycle (tag ← std ← amp ← tag).
+// Source of truth: amp.std.consts.sdl; drift is guarded by amp/std
+// TestUploadsFamily_TagMirrorsStd.
+const (
+	familyShift   = 32                 // a family is named by a UID's top 32 bits
+	uploadsFamily = uint64(0xAE8EE007) // std.UploadsFamily
+)
+
+// IsReserved reports whether this UID lies in a reserved family: a range whose UIDs are derived from their
+// owner and never minted (AOM SD-channel-governance.md §4.1).  NewID returns none; a name's hash can land in
+// one, where it reads as that family's node.
+func (id UID) IsReserved() bool {
+	return id[0]>>familyShift == uploadsFamily
 }
 
 func UID_FromTime(t time.Time) UID {

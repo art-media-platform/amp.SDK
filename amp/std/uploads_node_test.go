@@ -240,3 +240,29 @@ func TestUploadsFamily_ConstMatchesDerivation(t *testing.T) {
 		t.Fatalf("UploadsFamily %#x, the domain derives %#x", UploadsFamily, derived)
 	}
 }
+
+// TestUploadsFamily_TagMirrorsStd: stdlib/tag cannot import this package, so UID.IsReserved compares against
+// its own copy of UploadsFamily; the copy and the generated constant name one family.
+func TestUploadsFamily_TagMirrorsStd(t *testing.T) {
+	golden := loadUploadsNodeGolden(t)
+	first := tag.UID{uint64(UploadsFamily) << 32, 0}
+	last := tag.UID{uint64(UploadsFamily)<<32 | 0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF}
+	probes := []tag.UID{
+		first,
+		last,
+		{first[0] - 1, 0xFFFFFFFFFFFFFFFF},
+		{last[0] + 1, 0},
+		{first[0] &^ (1 << 63), 0},
+		{},
+		tag.MaxID(),
+		tag.NowID(),
+	}
+	for _, vector := range golden.Vectors {
+		probes = append(probes, goldenUID(t, vector.Name+": node", vector.Node, vector.NodeWords))
+	}
+	for _, uid := range probes {
+		if uid.IsReserved() != IsUploadsNode(uid) {
+			t.Fatalf("%#x: tag reads reserved=%v, std reads uploads node=%v", uid, uid.IsReserved(), IsUploadsNode(uid))
+		}
+	}
+}
