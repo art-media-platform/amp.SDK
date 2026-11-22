@@ -410,7 +410,8 @@ type KeyAdmission struct {
 type ACCEngine interface {
 
 	// ChannelEpoch returns the latest governing ChannelEpoch for (planetID,
-	// nodeID), or nil when the channel is ungoverned.
+	// nodeID), or nil when the channel is ungoverned.  A member's uploads node
+	// (std.IsUploadsNode) never has one: ResolveAccess answers its rule.
 	ChannelEpoch(planetID, nodeID tag.UID) *ChannelEpoch
 
 	// HasAccess reports whether memberID holds at least `required` access on the
@@ -418,7 +419,10 @@ type ACCEngine interface {
 	HasAccess(planetID, nodeID, memberID tag.UID, required Access) bool
 
 	// ResolveAccess returns memberID's effective Access on the channel
-	// (parent-chain resolved, fail-closed at any missing ancestor).
+	// (parent-chain resolved, fail-closed at any missing ancestor).  On a
+	// member's uploads node it answers the uploads rule: ReadWrite for the
+	// node's owner, Moderator for a genesis founder, ReadOnly for every other
+	// member (AOM SD-channel-governance.md §4.1).
 	ResolveAccess(planetID, nodeID, memberID tag.UID) Access
 
 	// IsFounder reports whether memberID is a founder of planetID — a
