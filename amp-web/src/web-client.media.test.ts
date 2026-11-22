@@ -32,6 +32,9 @@ const realFetch = globalThis.fetch;
 interface ResolveCall { path: string; auth: string | null; body: unknown }
 let calls: ResolveCall[] = [];
 let revoked = false;
+/** When set, the next uploads-node answer waits until release() is called. */
+let parkNextNodeAnswer = false;
+let release: () => void = () => {};
 
 function stubFetch(): void {
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -58,6 +61,10 @@ function stubFetch(): void {
         });
       }
       const member = query.get('member') ?? (headers['Authorization'] === 'Bearer bearer-bob' ? OTHER_MEMBER : UID);
+      if (parkNextNodeAnswer) {
+        parkNextNodeAnswer = false;
+        await new Promise<void>(resolve => { release = resolve; });
+      }
       return new Response(JSON.stringify({
         PlanetID: HOME_PLANET,
         MemberID: member,
@@ -114,7 +121,7 @@ async function loggedInClient(): Promise<{ client: AmpWebClient; store: MemorySe
 }
 
 describe('resolveMedia carries the server URI verbatim', () => {
-  beforeEach(() => { calls = []; revoked = false; stubFetch(); });
+  beforeEach(() => { calls = []; revoked = false; parkNextNodeAnswer = false; stubFetch(); });
   afterEach(() => { globalThis.fetch = realFetch; });
 
   it('answers the token URL as given — path, query and token untouched', async () => {
@@ -208,6 +215,17 @@ describe('resolveMedia carries the server URI verbatim', () => {
     await client.login({ Scheme: 'memberToken', MemberToken: 'bob' });
     const bobs = await client.uploadsNode();
     expect(bobs).toEqual({ PlanetID: HOME_PLANET, MemberID: OTHER_MEMBER, Node: OTHER_NODE });
+  });
+
+  it('uploadsNode keeps no answer that lands after the session changed', async () => {
+    const { client } = await loggedInClient();
+    parkNextNodeAnswer = true;
+    const alices = client.uploadsNode();            // asked under Alice's Bearer, parked at the node
+    await client.login({ Scheme: 'memberToken', MemberToken: 'bob' });
+    expect((await client.uploadsNode()).Node).toBe(OTHER_NODE);
+    release();
+    expect((await alices).Node).toBe(NODE);         // the caller that asked still gets its answer
+    expect((await client.uploadsNode()).Node).toBe(OTHER_NODE);
   });
 
   it('the retired uploads/<member> spelling is refused, not aliased', async () => {
