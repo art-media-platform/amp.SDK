@@ -93,7 +93,7 @@ function stubFetch(): void {
     const uploadID = fields['uploadID'];
     const index = Number(fields['index']);
     if (index === failIndex) {
-      const code = { 401: 'AuthRequired', 409: 'Conflict', 507: 'CapReached' }[failStatus] ?? 'Internal';
+      const code = { 401: 'AuthRequired', 403: 'Forbidden', 409: 'Conflict', 507: 'CapReached' }[failStatus] ?? 'Internal';
       return json(failStatus, { Code: code, Message: 'injected' });
     }
     let upload = open.get(uploadID);
@@ -197,10 +197,12 @@ describe('chunk sequencing + completion', () => {
     expect(uploadID.length).toBeGreaterThan(0);
     expect(uploadID.length).toBeLessThanOrEqual(128);
 
-    // complete + channel/attr/metadata ride the sealing request only; planetTag
-    // rides every chunk (the first names the planet the spill is reserved on).
+    // complete + metadata ride the sealing request only; planetTag, channel
+    // and attr ride every chunk (the node judges the cell's placement before a
+    // chunk's bytes spill, and reserves the spill on the planet).
     expect(calls.slice(0, 2).every(c => c.fields['complete'] === undefined)).toBe(true);
-    expect(calls.slice(0, 2).every(c => c.fields['channel'] === undefined)).toBe(true);
+    expect(calls.slice(0, 2).every(c => c.fields['metadata'] === undefined)).toBe(true);
+    expect(calls.every(c => c.fields['channel'] === 'projects' && c.fields['attr'] === 'media')).toBe(true);
     expect(calls.every(c => c.fields['planetTag'] === 'home')).toBe(true);
     expect(calls[2].fields).toMatchObject({
       complete: '1',
@@ -257,16 +259,31 @@ describe('the upload response', () => {
     expect(chunked.Cell).toBe(CELL);
   });
 
-  it('planetTag rides every chunk, not only the sealing request', async () => {
+  it('planetTag, channel and attr ride every chunk, not only the sealing request', async () => {
     const c = client();
-    await c.upload(TEN, 'projects', { chunkSize: 4, planetTag: 'board' });
+    await c.upload(TEN, 'projects', { chunkSize: 4, planetTag: 'board', attr: 'amp.blob.BlobRef' });
     const chunks = calls.filter(call => call.path === '/upload/chunk');
     expect(chunks.length).toBe(3);
     for (const call of chunks) {
       expect(call.fields['planetTag']).toBe('board');
+      expect(call.fields['channel']).toBe('projects');
+      expect(call.fields['attr']).toBe('amp.blob.BlobRef');
     }
-    expect(chunks[0]!.fields['channel']).toBeUndefined();
-    expect(chunks[2]!.fields['channel']).toBe('projects');
+  });
+
+  it('a chunk carries no attr field when the upload names none', async () => {
+    await client().upload(TEN, 'projects', { chunkSize: 4 });
+    expect(calls.every(c => c.fields['channel'] === 'projects')).toBe(true);
+    expect(calls.every(c => !('attr' in c.fields))).toBe(true);
+  });
+
+  it('a first chunk the node refuses for its placement stops the upload before a second chunk', async () => {
+    failIndex = 0;
+    failStatus = 403;
+    await expect(client().upload(TEN, 'projects', { chunkSize: 4, attr: 'amp.blob.BlobRef' }))
+      .rejects.toMatchObject({ status: 403 } satisfies Partial<AmpError>);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.fields).toMatchObject({ index: '0', channel: 'projects', attr: 'amp.blob.BlobRef' });
   });
 
   it('a 507 CapReached refusal surfaces as the typed AmpError and stops the loop', async () => {

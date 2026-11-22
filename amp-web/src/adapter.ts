@@ -32,6 +32,7 @@ import type {
   TxOp,
   TxResult,
   UploadOpts,
+  UploadsNodeResponse,
   WalletChallenge,
   WithdrawOpts,
 } from './types.js';
@@ -144,6 +145,11 @@ export interface AmpAdapter {
 
   /** Store a blob; a file larger than one chunk rides the sequential chunk door (UploadOpts.chunked / chunkSize).  Progress ticks per chunk ack. */
   upload(file: File, channel: string, opts?: UploadOpts): Promise<BlobRef>;
+
+  /** A member's uploads node on a planet, as the node answers it (GET /api/v1/uploads/node): the channel default upload
+   *  cells sit on.  No member = the identity the session authors as there; no planetTag = the client's planet.  Naming
+   *  both needs no session.  The client derives no node and the retired `uploads/<member>` channel answers 400. */
+  uploadsNode(planetTag?: string, member?: string): Promise<UploadsNodeResponse>;
 
   /** Caller-carries-the-Tag resolve: BlobRef → BlobRef with URI (stream URL) set.
    *  The URI is opaque — a member resolve answers /www/{UID}.{ext}?t=<media token>,

@@ -353,8 +353,7 @@ POST   /api/v1/upload
        Fields: file (required), planetTag (optional; default = your home)
                channel + attr — where the node writes the blob's BlobRef
                cell: attr = "amp.blob.BlobRef" places it on channel's node;
-               any other or empty attr places it on your uploads node,
-               channel "uploads/<your member UID on that planet>" (the
+               any other or empty attr places it on your uploads node (the
                default, below).  metadata — reserved, dropped.
        Response: 201 UploadResponse = amp.Tag (UID + URI + ContentTypeRaw +
                  I/Units=Bytes) + Cell, the BlobRef cell the node wrote (a
@@ -367,9 +366,11 @@ POST   /api/v1/upload
        any byte landed (the node reserves your declared bytes first); no
        retry helps until the operator raises the cap.  404 NotFound: the
        node holds no planet by that planetTag; 403 Forbidden: a planet you
-       have not joined, public included (before any byte is stored), or an
+       have not joined, public included, or a cell aimed at another
+       member's uploads node (both before any byte is stored), or an
        upload whose cell the planet refuses for permission (its bytes stay
-       stored, unnamed); 400 BadRequest: a planetTag that does not parse;
+       stored, unnamed); 400 BadRequest: a planetTag that does not parse,
+       or a channel under uploads/ (no name spells an uploads node, below);
        400 TxRejected "admission pending": your join on that planet is
        Pending (before any byte is stored) — it lifts once a founder
        admits you (§4.7), and POST /api/v1/tx answers the same;
@@ -389,13 +390,27 @@ POST   /api/v1/upload/chunk
                blob; ContentType inferred from the extension), planetTag
                (on EVERY chunk: the first names the planet the spill is
                reserved on, the final names the blob's), channel + attr
-               (read on the final chunk, as on /upload)
+               (the final chunk's pair places the cell, as on /upload; the
+               node judges each chunk's own pair before that chunk is
+               stored, so send both on EVERY chunk: a cell aimed at another
+               member's uploads node is then refused 403 on the first chunk
+               and the upload dropped)
        Response: 200 { uploadID, index, received } per chunk (received =
                  cumulative bytes); 201 UploadResponse on complete — the
                  same shape /upload returns.  An upload idle for an hour is
                  swept by the node's upload sweeper (every five minutes,
                  traffic or not); a spill orphaned by a node restart is
                  reaped at boot.
+
+GET    /api/v1/uploads/node?planetTag=<tag>&member=<UID>
+       Response: 200 UploadsNodeResponse { PlanetID, MemberID, Node } — Node
+                 is that member's uploads node on the planet, a base32 UID
+                 to use as a channel.  planetTag omitted = your home; member
+                 omitted = the identity your session authors as on the
+                 planet.  A call naming both needs no Bearer; one leaving
+                 either out answers 401 without a session.
+       400 BadRequest: a member that is not a base32 UID, or a planetTag
+       that names no planet.
 
 POST   /api/v1/media/resolve
        Body: { PlanetTag?, Blob: amp.Tag, Cell? }
@@ -426,11 +441,11 @@ interface BlobRef {
 
 **A sealed blob resolves by its BlobRef cell.**  Every upload writes the blob's full `amp.BlobRef` into an `Attr.BlobRef` cell (`amp.blob.BlobRef`, keyed by the asset's UID) — on your own uploads node by default, or on your `channel`'s node when you upload with `attr: 'amp.blob.BlobRef'` — and answers that cell's packed `Address` as `Cell`.  A blob the native client or the CLI uploaded is recorded the same way on the item's channel node: list `(channel, 'amp.blob.BlobRef')` and each item's `_Address` is its cell, the `cell` argument below.  `resolveMedia(blob)` sends the BlobRef's own `Cell`; pass `resolveMedia(blob, planetTag, cell)` (or `useAmpMedia(blob, planetTag, cell)`) to name another.  The node reads the cell under your session's keys and completes the ref from it — so a sealed blob resolves on any node holding the cell, not only the node that sealed it — bytes not yet on that node are fetched when the URL is read (a 503 + `Retry-After` while none can arrive).  `Attr.BlobRef` is the only cell the node accepts, the ref it holds must name your blob, and where the node holds the bytes the ref must agree with them (its epoch, plaintext hash and length): any other cell refuses (404); a malformed `Cell` (not 3–5 packed UIDs) is a 400.  Without a cell, only a planet-public blob resolves (Tag-only, on any node holding it); a sealed blob's Tag alone refuses on every node, the one that sealed it included — persist `Cell` with the `BlobRef`.
 
-**Your uploads node.**  The default node is per member: channel `uploads/<member>`, where `<member>` is the member UID that authors on that planet, in its dashed lowercase base32 form — on your home and on planets you founded, `/api/v1/me`'s `ID`; on a planet you joined by invite, the `MemberID` the accept answered (§4.7) — persist it per planet at accept: no later endpoint answers it directly.  List `('uploads/<member>', 'amp.blob.BlobRef')` on that planet for your web uploads there, each item's `_Address` its cell; the SDK percent-encodes the `/` (§6.1).  Another spelling of the UID (dashes stripped, upper case) names a different, empty node.  The node is a placement, not an access boundary: member UIDs are planet-public, so a co-member can name yours, read it, and overwrite or delete a cell on it through `POST /api/v1/tx`, after which the blob that cell named may be reclaimed; and on a registered share planet (§6.4) the uploads nodes stay listable to anonymous readers by design.
+**Your uploads node.**  The default node is per member and per planet, and only the node derives its address: ask `GET /api/v1/uploads/node` (`client.uploadsNode(planetTag?, member?)`, which keeps each answer while the session stands) and use the `Node` it answers as a channel.  With no `member` the answer is for the identity your session authors as on that planet — on your home and on planets you founded, `/api/v1/me`'s `ID`; on a planet you joined by invite, the `MemberID` the accept answered (§4.7) — so there is nothing to persist per planet.  List `(Node, 'amp.blob.BlobRef')` on that planet for your web uploads there, each item's `_Address` its cell.  No channel name spells the node: any channel under `uploads/` (`uploads/<member>` included) answers 400 `BadRequest` on the item verbs, `POST /api/v1/tx` and the upload doors, the message naming the verb.  The node is yours to write: beside you only the planet's founders write there (a founder's delete of an upload cell is a takedown, and the blob that cell named is then reclaimed), and every other member reads.  A write or delete on another member's uploads node through `POST /api/v1/tx` or the item verbs answers 403 `Forbidden`; an upload aimed there (`attr: 'amp.blob.BlobRef'` with that node as `channel`) answers 403 before any byte is stored.  Reads are open as on any channel: member UIDs are planet-public, so a co-member can ask for your node and list it (name, size, type), and on a registered share planet (§6.4) the uploads nodes stay listable to anonymous readers by design.
 
 After upload, write a regular item that references the blob (typically `await upsert(channel, attr, blobRef.UID, { blobRef, ... })` — `blobRef` whole, `Cell` included) — the upload endpoint stores the bytes and writes the `BlobRef` cell; your item is the application record that points at them.  Keep that item off the cell's own address: under `attr: 'amp.blob.BlobRef'` the cell is `(channel, amp.blob.BlobRef, asset UID)`, and a planet-public blob's asset UID is its `UID`, so an item written there replaces the cell.  Anything else you want kept (caption, tags, attribution) goes in the item value: the `metadata` form field is reserved and dropped server-side.
 
-**The SDK picks the door.** `upload(file, channel, opts)` sends a file that fits in one chunk as a single `/upload` POST and streams a larger one through `/upload/chunk` — sequential chunks of `UploadOpts.chunkSize` (default `DefaultUploadChunkBytes`, 32 MiB) under one fresh `uploadID`, the final chunk sealing the assembly. `chunked: true | false` forces either door. Both return the same `BlobRef`; `onProgress` ticks once per chunk ack with the server-acknowledged percent, then 100 on the sealing response. **The server sizes the chunks.** The client never mirrors the node's per-request cap: it reads `X-Amp-Upload-Max-Bytes` from every upload-door response (refusals included) and clamps its chunk size to cap − `UploadChunkHeadroomBytes` (the multipart envelope's share). A chunk past a cap the client has not yet seen is refused 413 — the refusal touched no server state — and the same index is re-sent under the cap, the rest of the file re-chunked; a single `/upload` past the cap falls to the chunk door the same way (unless `chunked: false` pinned it). Any other refused chunk throws the typed `AmpError` (409 `Conflict`, 404 `NotFound`, 507 `CapReached`, 401 drops the session) and the client sends nothing further — v1 has no resume: retry the whole `upload()`.
+**The SDK picks the door.** `upload(file, channel, opts)` sends a file that fits in one chunk as a single `/upload` POST and streams a larger one through `/upload/chunk` — sequential chunks of `UploadOpts.chunkSize` (default `DefaultUploadChunkBytes`, 32 MiB) under one fresh `uploadID`, the final chunk sealing the assembly. `chunked: true | false` forces either door. Both return the same `BlobRef`; `onProgress` ticks once per chunk ack with the server-acknowledged percent, then 100 on the sealing response. **The server sizes the chunks.** The client never mirrors the node's per-request cap: it reads `X-Amp-Upload-Max-Bytes` from every upload-door response (refusals included) and clamps its chunk size to cap − `UploadChunkHeadroomBytes` (the multipart envelope's share). A chunk past a cap the client has not yet seen is refused 413 — the refusal touched no server state — and the same index is re-sent under the cap, the rest of the file re-chunked; a single `/upload` past the cap falls to the chunk door the same way (unless `chunked: false` pinned it). `planetTag`, `channel` and `attr` ride every chunk. Any other refused chunk throws the typed `AmpError` (409 `Conflict`, 404 `NotFound`, 403 `Forbidden`, 507 `CapReached`, 401 drops the session) and the client sends nothing further — v1 has no resume: retry the whole `upload()`.
 
 The `URI` in the upload response is a live stream URL, **host-instance-scoped** (the publisher is in-memory, §above): usable immediately, but re-resolve via `/media/resolve` on later reads or from another host rather than persisting it.
 
@@ -1686,7 +1701,7 @@ Item order is `_ItemID` (tag.UID) byte order, not wall-clock — fine for SDP ex
 
 ### 14.7 Integration fixtures
 
-For end-to-end tests without a production vault, point the client at a local `ampd` running its in-memory dev backend — it round-trips the exact wire shape (not encrypted, not synced: a contract fixture, not a vault). The bundle also ships `scripts/e2e-check.mjs`, the login → tx → query → subscribe → withdraw → upload → seal/open end-to-end check the SDK validates against (`VAULT_URL=<portal> node scripts/e2e-check.mjs`; it needs a portal with the wallet-login dev backend). Drive your Stripe **test-mode** webhook at a local fixture vault to exercise provision / expire paths without touching real customers.
+For end-to-end tests without a production vault, point the client at a local `ampd` running its in-memory dev backend — it round-trips the exact wire shape (not encrypted, not synced: a contract fixture, not a vault). It answers `GET /api/v1/uploads/node` and refuses a channel under `uploads/` (400) as a node does, but it runs no access control: a write, or an upload, aimed at another member's uploads node succeeds there and answers 403 on a node, so test that refusal against a real `ampd`. The bundle also ships `scripts/e2e-check.mjs`, the login → tx → query → subscribe → withdraw → upload → seal/open end-to-end check the SDK validates against (`VAULT_URL=<portal> node scripts/e2e-check.mjs`; it needs a portal with the wallet-login dev backend). Drive your Stripe **test-mode** webhook at a local fixture vault to exercise provision / expire paths without touching real customers.
 
 ### 14.8 Running your own vault & federating (the licensee path)
 

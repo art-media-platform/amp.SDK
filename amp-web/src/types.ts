@@ -500,9 +500,21 @@ export interface BlobRef {
   Cell?: Address;
 }
 
+/**
+ * UploadsNodeResponse is the answer of GET /api/v1/uploads/node (webapi
+ * UploadsNodeResponse): Node is MemberID's uploads node on PlanetID, the
+ * channel its default upload cells sit on.  Only the node derives it; name
+ * the channel by this answer (SKILL §4.4).
+ */
+export interface UploadsNodeResponse {
+  PlanetID: string;        // the planet, base32 tag.UID
+  MemberID: string;        // the member that authors there, base32 tag.UID
+  Node: string;            // the member's uploads node, base32 tag.UID: pass it as a channel
+}
+
 export interface UploadOpts {
   // 'amp.blob.BlobRef' puts the BlobRef cell on the channel's node; else your
-  // uploads node, uploads/<your member UID on the planet> (SKILL §4.4)
+  // uploads node, the one client.uploadsNode() answers (SKILL §4.4)
   attr?: string;
   planetTag?: string;                         // target planet (optional)
   metadata?: Record<string, unknown>;

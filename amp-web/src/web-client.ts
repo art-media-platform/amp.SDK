@@ -55,6 +55,7 @@ import type {
   TxOp,
   TxResult,
   UploadOpts,
+  UploadsNodeResponse,
   WalletChallenge,
   WithdrawNote,
   WithdrawOpts,
@@ -209,6 +210,9 @@ export class AmpWebClient implements AmpAdapter {
   private sessionStore: SessionStore;
   private restorePromise: Promise<AmpIdentity | null> | null = null;
   private embed: EmbedBridge | null = null;
+  /** uploadsNode answers by "planetTag|member", for the session they were given under: an answer with a name left out depends on it. */
+  private uploadsNodes = new Map<string, UploadsNodeResponse>();
+  private uploadsNodesToken: string | null = null;
 
   constructor(opts: AmpWebClientOpts) {
     this.vaultUrl = opts.vaultUrl.replace(/\/$/, '');
@@ -256,8 +260,8 @@ export class AmpWebClient implements AmpAdapter {
   }
 
   /**
-   * Encode a channel/attr/itemID path segment: a '/' in a name
-   * (uploads/<member>) rides as %2F, which the node decodes within the segment.
+   * Encode a channel/attr/itemID path segment: a '/' in a name rides as %2F,
+   * which the node decodes within the segment.
    */
   private seg(s: string): string {
     return encodeURIComponent(s);
@@ -764,7 +768,8 @@ export class AmpWebClient implements AmpAdapter {
     const form = new FormData();
     form.append('file', file);
     this.appendPlanetTag(form, opts);
-    this.appendUploadFields(form, channel, opts);
+    this.appendPlacement(form, channel, opts);
+    this.appendMetadata(form, opts);
     let resp: Response;
     try {
       resp = await this.postForm('/upload', form);
@@ -806,10 +811,12 @@ export class AmpWebClient implements AmpAdapter {
    * re-sent under it (the refusal touched no server state) and the rest of
    * the file re-chunks at the clamped size.  Any other refused chunk (409
    * out-of-order, 404 unknown upload, 401, 507 CapReached — the planet's
-   * storage cap, the upload dropped server-side) throws; the server sweeps
-   * an abandoned upload after its idle TTL.  planetTag rides every chunk:
-   * the first names the planet the server reserves the spill on.  v1: no
-   * resume, no parallel chunks.
+   * storage cap, 403 a placement the member may not write, the upload
+   * dropped server-side) throws; the server sweeps an abandoned upload after
+   * its idle TTL.  planetTag, channel and attr ride every chunk: the first
+   * names the planet the server reserves the spill on, and the node judges
+   * the cell's placement before a chunk's bytes spill.  v1: no resume, no
+   * parallel chunks.
    */
   private async uploadChunked(
     file: File, channel: string, chunkSize: number, opts?: UploadOpts,
@@ -825,9 +832,10 @@ export class AmpWebClient implements AmpAdapter {
       form.append('index', String(index));
       form.append('file', file.slice(offset, end), file.name);
       this.appendPlanetTag(form, opts);
+      this.appendPlacement(form, channel, opts);
       if (last) {
         form.append('complete', '1');
-        this.appendUploadFields(form, channel, opts);
+        this.appendMetadata(form, opts);
       }
 
       let resp: Response;
@@ -857,14 +865,16 @@ export class AmpWebClient implements AmpAdapter {
   }
 
   /**
-   * The /upload form vocabulary beside the file part: channel + attr (the
-   * BlobRef cell's placement, SKILL §4.4) and the reserved metadata field.  On
-   * the chunked path these ride the sealing request only; planetTag rides
-   * every request (appendPlanetTag).
+   * The BlobRef cell's placement (SKILL §4.4): channel + attr, on every upload
+   * request, each chunk included.
    */
-  private appendUploadFields(form: FormData, channel: string, opts?: UploadOpts): void {
+  private appendPlacement(form: FormData, channel: string, opts?: UploadOpts): void {
     form.append('channel', channel);
     if (opts?.attr) form.append('attr', opts.attr);
+  }
+
+  /** The reserved metadata field: /upload, and the sealing chunk only. */
+  private appendMetadata(form: FormData, opts?: UploadOpts): void {
     if (opts?.metadata) form.append('metadata', JSON.stringify(opts.metadata));
   }
 
@@ -892,6 +902,32 @@ export class AmpWebClient implements AmpAdapter {
       throw await ampErrorFromResponse(resp);
     }
     return resp;
+  }
+
+  /**
+   * A member's uploads node on a planet (GET /api/v1/uploads/node, SKILL
+   * §4.4): the channel default upload cells sit on, which only the node
+   * derives.  No member = the identity the session authors as on the planet;
+   * no planetTag = the client's planet.  A call naming both needs no session.
+   * An answer is kept per (planetTag, member) while the session stands.
+   */
+  async uploadsNode(planetTag?: string, member?: string): Promise<UploadsNodeResponse> {
+    const token = this.sessionToken;
+    if (this.uploadsNodesToken !== token) {
+      this.uploadsNodes.clear();
+      this.uploadsNodesToken = token;
+    }
+    const planet = this.planetTagFor(planetTag) ?? '';
+    const key = `${planet}|${member ?? ''}`;
+    const held = this.uploadsNodes.get(key);
+    if (held) return held;
+    const query = new URLSearchParams();
+    if (planet) query.set('planetTag', planet);
+    if (member) query.set('member', member);
+    const text = query.toString();
+    const answer = await this.apiFetch<UploadsNodeResponse>(`/uploads/node${text ? `?${text}` : ''}`);
+    if (token === this.sessionToken) this.uploadsNodes.set(key, answer);
+    return answer;
   }
 
   // resolveMedia answers the server's Tag whole; its URI is the stream URL

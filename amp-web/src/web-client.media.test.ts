@@ -16,6 +16,13 @@ import { AmpWebClient } from './web-client.js';
 
 const VAULT = 'http://127.0.0.1:5193';
 const UID = '06efv-w28sb-60036d-tm6dt-m6dtm';
+// Uploads nodes as GET /api/v1/uploads/node answers them (the amp/std
+// testdata/uploads-node.json shape: the family band, then hash bits); the
+// client never derives one.
+const HOME_PLANET = '0000h-41j0w-0000g8-20h85-12g0w';
+const NODE = 'bt7e0-1x8p8-s2gsfd-w9q1k-5m3cz';
+const OTHER_MEMBER = '7z5v4-u3468-wz7b90-83mge-fzwhy';
+const OTHER_NODE = 'bt7e0-1x000-11122h-3334k-4455m';
 // A packed 3-UID Address (channel, attr, item): the BlobRef cell a sealed blob
 // resolves by (the amp/webapi testdata/media.json byCell golden).
 const CELL = 'z41s2udrrbg06q1qry3f1rvg7vtt1jcwuz0pqj8my77ry1yrn13q4e67n47xrnyf2cy29fze1me36';
@@ -37,7 +44,32 @@ function stubFetch(): void {
         status: 200, headers: { 'content-type': 'application/json' },
       });
     }
-    if (path.startsWith(`/api/v1/channels/uploads%2F${UID}/attrs/amp.blob.BlobRef/items`)) {
+    if (path === '/api/v1/login') {
+      return new Response(JSON.stringify({ SessionToken: 'bearer-bob', ExpiresAt: 0, Member: { ID: OTHER_MEMBER, PlanetID: 'home' } }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (path.startsWith('/api/v1/uploads/node')) {
+      // The session's member where the query names none: Bob's Bearer, else Alice's.
+      const query = new URL(VAULT + path).searchParams;
+      if (!query.get('member') && (revoked || !headers['Authorization'])) {
+        return new Response(JSON.stringify({ Code: 'AuthRequired', Message: 'missing or expired session' }), {
+          status: 401, headers: { 'content-type': 'application/json' },
+        });
+      }
+      const member = query.get('member') ?? (headers['Authorization'] === 'Bearer bearer-bob' ? OTHER_MEMBER : UID);
+      return new Response(JSON.stringify({
+        PlanetID: HOME_PLANET,
+        MemberID: member,
+        Node: member === UID ? NODE : OTHER_NODE,
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (path.startsWith('/api/v1/channels/uploads%2F')) {
+      return new Response(JSON.stringify({ Code: 'BadRequest', Message: 'a channel under uploads/ is no uploads node' }), {
+        status: 400, headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (path.startsWith(`/api/v1/channels/${NODE}/attrs/amp.blob.BlobRef/items`)) {
       return new Response(JSON.stringify({
         Items: [{
           _ItemID: UID, _EditID: UID, _FromID: UID, _UpdatedAt: '2026-10-17T00:00:00Z',
@@ -123,15 +155,64 @@ describe('resolveMedia carries the server URI verbatim', () => {
 
   it('a listed item carries its cell as _Address, the Cell a resolve names (no client-side packing)', async () => {
     const { client } = await loggedInClient();
-    // The member's own uploads node: the '/' rides percent-encoded.
-    const listed = await client.query<{ BlobTag: { UID: string } }>(`uploads/${UID}`, 'amp.blob.BlobRef');
+    // The member's own uploads node, as the node answers it.
+    const { Node } = await client.uploadsNode();
+    const listed = await client.query<{ BlobTag: { UID: string } }>(Node, 'amp.blob.BlobRef');
     const list = calls.filter(c => c.path.startsWith('/api/v1/channels/')).pop()!;
-    expect(list.path.startsWith(`/api/v1/channels/uploads%2F${UID}/attrs/`)).toBe(true);
+    expect(list.path.startsWith(`/api/v1/channels/${NODE}/attrs/`)).toBe(true);
     expect(listed.data).toHaveLength(1);
     expect(listed.data[0]!._Address).toBe(CELL);
     await client.resolveMedia({ UID, ContentTypeRaw: 'audio/mpeg' }, undefined, listed.data[0]!._Address);
     const resolve = calls.filter(c => c.path === '/api/v1/media/resolve').pop()!;
     expect((resolve.body as { Cell?: string }).Cell).toBe(CELL);
+  });
+
+  it('uploadsNode asks the node for the session member\'s uploads node, once per planet and member', async () => {
+    const { client } = await loggedInClient();
+    const own = await client.uploadsNode();
+    expect(own).toEqual({ PlanetID: HOME_PLANET, MemberID: UID, Node: NODE });
+    expect(await client.uploadsNode()).toEqual(own);
+    const asked = () => calls.filter(c => c.path.startsWith('/api/v1/uploads/node'));
+    expect(asked()).toHaveLength(1);
+    expect(asked()[0]!.path).toBe('/api/v1/uploads/node?planetTag=home');
+    expect(asked()[0]!.auth).toBe('Bearer bearer-alice');
+
+    // Another planet, and another member, are other questions.
+    await client.uploadsNode('board');
+    const theirs = await client.uploadsNode('board', OTHER_MEMBER);
+    expect(theirs.Node).toBe(OTHER_NODE);
+    await client.uploadsNode('board', OTHER_MEMBER);
+    expect(asked().map(c => c.path)).toEqual([
+      '/api/v1/uploads/node?planetTag=home',
+      '/api/v1/uploads/node?planetTag=board',
+      `/api/v1/uploads/node?planetTag=board&member=${OTHER_MEMBER}`,
+    ]);
+  });
+
+  it('uploadsNode forgets its answers when the session ends, and a refusal is not kept', async () => {
+    const { client } = await loggedInClient();
+    await client.uploadsNode();
+    await client.logout();
+    await expect(client.uploadsNode()).rejects.toMatchObject({ code: AmpErrorCode.AuthRequired } satisfies Partial<AmpError>);
+    await expect(client.uploadsNode()).rejects.toMatchObject({ code: AmpErrorCode.AuthRequired } satisfies Partial<AmpError>);
+    expect(calls.filter(c => c.path.startsWith('/api/v1/uploads/node'))).toHaveLength(3);
+    // Both names given: no session is needed.
+    const named = await client.uploadsNode('board', OTHER_MEMBER);
+    expect(named.Node).toBe(OTHER_NODE);
+    expect(calls[calls.length - 1]!.auth).toBeNull();
+  });
+
+  it('uploadsNode asks again under another session: the same question has another answer', async () => {
+    const { client } = await loggedInClient();
+    expect((await client.uploadsNode()).Node).toBe(NODE);
+    await client.login({ Scheme: 'memberToken', MemberToken: 'bob' });
+    const bobs = await client.uploadsNode();
+    expect(bobs).toEqual({ PlanetID: HOME_PLANET, MemberID: OTHER_MEMBER, Node: OTHER_NODE });
+  });
+
+  it('the retired uploads/<member> spelling is refused, not aliased', async () => {
+    const { client } = await loggedInClient();
+    await expect(client.query(`uploads/${UID}`, 'amp.blob.BlobRef')).rejects.toMatchObject({ status: 400 } satisfies Partial<AmpError>);
   });
 
   it('exposes no client-side /www/ URL builder', () => {

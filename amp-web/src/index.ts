@@ -57,6 +57,7 @@ export type {
   TxOpKind,
   TxResult,
   UploadOpts,
+  UploadsNodeResponse,
   VaultEndpoint,
   WalletChallenge,
   WithdrawNote,
