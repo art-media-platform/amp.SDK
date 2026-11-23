@@ -16,13 +16,13 @@ import { AmpWebClient } from './web-client.js';
 
 const VAULT = 'http://127.0.0.1:5193';
 const UID = '06efv-w28sb-60036d-tm6dt-m6dtm';
-// Uploads nodes as GET /api/v1/uploads/node answers them (the amp/std
-// testdata/uploads-node.json shape: the family band, then hash bits); the
-// client never derives one.
+// Uploads nodes as GET /api/v1/uploads/node answers them: std.UploadsNode of
+// HOME_PLANET and each member (the uploads family in the top 32 bits, which
+// reads `5fjvh-0` in base32, then 96 hash bits); the client never derives one.
 const HOME_PLANET = '0000h-41j0w-0000g8-20h85-12g0w';
-const NODE = 'bt7e0-1x8p8-s2gsfd-w9q1k-5m3cz';
+const NODE = '5fjvh-0ge7d-bd7m7j-ytb1n-v9cu9';
 const OTHER_MEMBER = '7z5v4-u3468-wz7b90-83mge-fzwhy';
-const OTHER_NODE = 'bt7e0-1x000-11122h-3334k-4455m';
+const OTHER_NODE = '5fjvh-0fsyt-njkxg4-wt809-w8nds';
 // A packed 3-UID Address (channel, attr, item): the BlobRef cell a sealed blob
 // resolves by (the amp/webapi testdata/media.json byCell golden).
 const CELL = 'z41s2udrrbg06q1qry3f1rvg7vtt1jcwuz0pqj8my77ry1yrn13q4e67n47xrnyf2cy29fze1me36';
@@ -174,6 +174,28 @@ describe('resolveMedia carries the server URI verbatim', () => {
     expect((resolve.body as { Cell?: string }).Cell).toBe(CELL);
   });
 
+  it('exposes no client-side /www/ URL builder', () => {
+    const client = new AmpWebClient({
+      vaultUrl: VAULT,
+      planetTag: 'home',
+      encryptKeyStorage: new MemoryKeyStorage(),
+      sessionStore: new MemorySessionStore(),
+    });
+    expect((client as unknown as Record<string, unknown>)['mediaUrl']).toBeUndefined();
+  });
+
+  it('a revoked session fails the resolve as 401 and drops the stored session', async () => {
+    const { client, store } = await loggedInClient();
+    revoked = true;
+    await expect(client.resolveMedia({ UID, ContentTypeRaw: 'video/mp4' })).rejects.toMatchObject({ code: AmpErrorCode.AuthRequired } satisfies Partial<AmpError>);
+    expect(await store.load(VAULT)).toBeNull();
+  });
+});
+
+describe('uploadsNode asks the node, per session', () => {
+  beforeEach(() => { calls = []; revoked = false; parkNextNodeAnswer = false; stubFetch(); });
+  afterEach(() => { globalThis.fetch = realFetch; });
+
   it('uploadsNode asks the node for the session member\'s uploads node, once per planet and member', async () => {
     const { client } = await loggedInClient();
     const own = await client.uploadsNode();
@@ -228,25 +250,12 @@ describe('resolveMedia carries the server URI verbatim', () => {
     expect((await client.uploadsNode()).Node).toBe(OTHER_NODE);
   });
 
-  it('the retired uploads/<member> spelling is refused, not aliased', async () => {
+  it('the retired uploads/<member> spelling goes to the node as written: no alias, no uploads-node lookup', async () => {
     const { client } = await loggedInClient();
     await expect(client.query(`uploads/${UID}`, 'amp.blob.BlobRef')).rejects.toMatchObject({ status: 400 } satisfies Partial<AmpError>);
-  });
-
-  it('exposes no client-side /www/ URL builder', () => {
-    const client = new AmpWebClient({
-      vaultUrl: VAULT,
-      planetTag: 'home',
-      encryptKeyStorage: new MemoryKeyStorage(),
-      sessionStore: new MemorySessionStore(),
-    });
-    expect((client as unknown as Record<string, unknown>)['mediaUrl']).toBeUndefined();
-  });
-
-  it('a revoked session fails the resolve as 401 and drops the stored session', async () => {
-    const { client, store } = await loggedInClient();
-    revoked = true;
-    await expect(client.resolveMedia({ UID, ContentTypeRaw: 'video/mp4' })).rejects.toMatchObject({ code: AmpErrorCode.AuthRequired } satisfies Partial<AmpError>);
-    expect(await store.load(VAULT)).toBeNull();
+    const lists = calls.filter(c => c.path.startsWith('/api/v1/channels/'));
+    expect(lists).toHaveLength(1);
+    expect(lists[0]!.path.startsWith(`/api/v1/channels/${encodeURIComponent(`uploads/${UID}`)}/attrs/amp.blob.BlobRef/items`)).toBe(true);
+    expect(calls.filter(c => c.path.startsWith('/api/v1/uploads/node'))).toHaveLength(0);
   });
 });
