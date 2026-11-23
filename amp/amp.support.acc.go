@@ -62,10 +62,18 @@ func resolveMemberGrants(memberID tag.UID, epoch *ChannelEpoch) Access {
 			}
 		}
 	}
-	if epoch.DefaultGrants != nil {
-		for _, grant := range epoch.DefaultGrants.Grants {
-			return grant.Access
-		}
+	return epoch.DefaultAccess()
+}
+
+// DefaultAccess is the access the epoch gives a member it grants nothing
+// explicitly: its first DefaultGrants entry, else NotAllowed; NotAllowed for
+// a nil epoch.
+func (epoch *ChannelEpoch) DefaultAccess() Access {
+	if epoch == nil || epoch.DefaultGrants == nil {
+		return Access_NotAllowed
+	}
+	for _, grant := range epoch.DefaultGrants.Grants {
+		return grant.Access
 	}
 	return Access_NotAllowed
 }

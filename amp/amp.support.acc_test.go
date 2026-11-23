@@ -47,3 +47,22 @@ func TestResolveAccess_CyclicParentFailsClosed(t *testing.T) {
 		t.Errorf("self-parent (A→A) chain must fail closed (NotAllowed), got %v", got)
 	}
 }
+
+// DefaultAccess is the access a member with no explicit grant resolves to on
+// a parentless epoch, and NotAllowed for a nil epoch or no DefaultGrants.
+func TestChannelEpoch_DefaultAccess(t *testing.T) {
+	member := tag.NewID()
+	root := &ChannelEpoch{
+		MemberGrants: &AccessGrants{Grants: []*AccessGrant{{MemberTag: TagFromUID(tag.NewID()), Access: Access_Admin}}},
+	}
+	if got := root.DefaultAccess(); got != Access_NotAllowed {
+		t.Errorf("no DefaultGrants: %v, want NotAllowed", got)
+	}
+	if got := (*ChannelEpoch)(nil).DefaultAccess(); got != Access_NotAllowed {
+		t.Errorf("nil epoch: %v, want NotAllowed", got)
+	}
+	root.DefaultGrants = &AccessGrants{Grants: []*AccessGrant{{Access: Access_Moderator}}}
+	if got, resolved := root.DefaultAccess(), ResolveAccess(member, root, nil); got != Access_Moderator || resolved != got {
+		t.Errorf("DefaultAccess %v, ResolveAccess %v; want Moderator for both", got, resolved)
+	}
+}
