@@ -26,7 +26,8 @@ type Host interface {
 	HostRegistry() Registry
 
 	// StartNewSession creates a new host session, binding the specified Transport
-	// to it.
+	// to it.  It blocks until the host finishes starting; if the host closes
+	// first or the session cannot start, it closes the Transport and returns an error.
 	StartNewSession(parent HostService, via Transport) (Session, error)
 
 	// TxJournal returns the host's chronicle storage.  Wire-side endpoints
