@@ -590,6 +590,9 @@ const (
 	VisSeedEachLoad         = 0  // a fresh roll at every load (the default)
 	VisSeedPlaylistPosition = -1 // the vis's position in the playlist it plays from: each pass replays the same show; with no playlist (a Mantle), SeedNode
 	VisSeedNode             = -2 // the node's ItemID: the node looks the same on every client and surface
+	// The history budget (VisShader): the MiB (2^20 B) of presented-size history the vis layers of a session hold at once,
+	// 12 B per presented pixel each; a layer whose history would pass it keeps none for its visit.
+	VisDefaultHistoryBudgetMB = 128
 )
 
 // ─── Atmosphere — stock URIs for the four-category (sky / sun / night / fog) ───

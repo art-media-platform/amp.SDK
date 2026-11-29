@@ -427,9 +427,12 @@ export const VJ = {
 // what takes it): a positive Seed is a hand seed (each load the same); these
 // sentinels name a source instead, resolved where the layer installs.
 export const Vis = {
-    SeedEachLoad:         0n,  // a fresh roll at every load (the default)
-    SeedPlaylistPosition: -1n,  // the vis's position in the playlist it plays from: each pass replays the same show; with no playlist (a Mantle), SeedNode
-    SeedNode:             -2n,  // the node's ItemID: the node looks the same on every client and surface
+    SeedEachLoad:           0n,  // a fresh roll at every load (the default)
+    SeedPlaylistPosition:   -1n,  // the vis's position in the playlist it plays from: each pass replays the same show; with no playlist (a Mantle), SeedNode
+    SeedNode:               -2n,  // the node's ItemID: the node looks the same on every client and surface
+    // The history budget (VisShader): the MiB (2^20 B) of presented-size history the vis layers of a session hold at once,
+    // 12 B per presented pixel each; a layer whose history would pass it keeps none for its visit.
+    DefaultHistoryBudgetMB: 128n,
 } as const;
 
 // ─── Atmosphere — stock URIs for the four-category (sky / sun / night / fog) ───
