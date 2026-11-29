@@ -67,3 +67,5 @@ Release tags read `v0.NNN` — `NNN` counts toward the three-digit band above, a
 **Apps version independently of the substrate.**  An `AppModuleInfo.Version` is the *app's* own maturity, not the platform's.  A `v000` (Conceptual) or `v100` (Alpha) app riding the substrate is normal and expected — the rails are mature; much of the cargo is still arriving.  Read a low app TRL as "this capability is early," never as "the platform is early."
 
 Format: `v{TRL}[.{minor}]`, where `{TRL}` is the three-digit band above — e.g. `v000`, `v300`, `v300.1`.  A bare `v1` is malformed; the band is always three digits.
+
+**A client shell carries the substrate's TRL.**  An app that embeds libampd (a Unity client) is versioned by the amp it embeds, not by its own maturity: `0.NNN.{build}` for an embedded `v0.NNN`, or, where an app store already holds a higher version of the app, the bare band `NNN.{minor}.{build}` — Tunr's `286.1` follows native Tunr 1's `1.5.1` on the App Store.
