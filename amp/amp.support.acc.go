@@ -88,9 +88,9 @@ func minAccess(level1, level2 Access) Access {
 // AuthorSlot64 folds a member UID to the 64-bit "author slot" that a ContentPolicy_AuthorBound
 // channel's item IDs carry in their low word.  Writers on such a channel mint item IDs as
 // { high: time/entropy, low: AuthorSlot64(author) }, so the ACC gate can bind a content cell to
-// its author from the address alone — no payload read, no item-existence state.  The fold is the
-// full 64 bits: forging another member's slot is a 2^64 second-preimage, and member UIDs are not
-// attacker-chosen (AOM SD-channel-governance.md §4).
+// its author from the address alone — no payload read, no item-existence state.  No verifier binds a
+// member UID to its key, so a member that chooses its own UID can grind one into another member's slot:
+// about 2^64 hashes against one chosen member, 2^64/n against any of n (AOM SD-channel-governance.md §4).
 func AuthorSlot64(author tag.UID) uint64 {
 	return tag.UID_HashLiteral(author.AppendTo(nil))[0]
 }
