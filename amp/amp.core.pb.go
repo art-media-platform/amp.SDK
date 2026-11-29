@@ -1855,6 +1855,62 @@ func (RefusalClass) EnumDescriptor() ([]byte, []int) {
 	return file_amp_amp_core_proto_rawDescGZIP(), []int{30}
 }
 
+// NetworkStatus is the OS's report on the device's network, which an embedding
+// client hands its node through ampd_SetNetworkStatus.  It crosses only the
+// libampd boundary, as its integer: never the vault wire, a store or a TxMsg.
+// The node's keep-connected vault dialers park while it is Blocked or Absent.
+type NetworkStatus int32
+
+const (
+	NetworkStatus_NetworkStatus_Unset   NetworkStatus = 0 // no report: the node dials as if the network were open
+	NetworkStatus_NetworkStatus_Open    NetworkStatus = 1 // traffic may pass
+	NetworkStatus_NetworkStatus_Blocked NetworkStatus = 2 // a network is up and the OS blocks this app's traffic on it
+	NetworkStatus_NetworkStatus_Absent  NetworkStatus = 3 // no network is up
+)
+
+// Enum value maps for NetworkStatus.
+var (
+	NetworkStatus_name = map[int32]string{
+		0: "NetworkStatus_Unset",
+		1: "NetworkStatus_Open",
+		2: "NetworkStatus_Blocked",
+		3: "NetworkStatus_Absent",
+	}
+	NetworkStatus_value = map[string]int32{
+		"NetworkStatus_Unset":   0,
+		"NetworkStatus_Open":    1,
+		"NetworkStatus_Blocked": 2,
+		"NetworkStatus_Absent":  3,
+	}
+)
+
+func (x NetworkStatus) Enum() *NetworkStatus {
+	p := new(NetworkStatus)
+	*p = x
+	return p
+}
+
+func (x NetworkStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NetworkStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_amp_amp_core_proto_enumTypes[31].Descriptor()
+}
+
+func (NetworkStatus) Type() protoreflect.EnumType {
+	return &file_amp_amp_core_proto_enumTypes[31]
+}
+
+func (x NetworkStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NetworkStatus.Descriptor instead.
+func (NetworkStatus) EnumDescriptor() ([]byte, []int) {
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{31}
+}
+
 // Tag is a versatile and lightweight way to fuse any URL, ID, precise
 // geo-location, crypto address, content-type, or payload text.
 //
@@ -9776,7 +9832,12 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\tOversized\x10\x02\x12\x0e\n" +
 	"\n" +
 	"FutureSkew\x10\x03\x12\x15\n" +
-	"\x11ProtocolViolation\x10\x04B@Z)github.com/art-media-platform/amp.SDK/amp\xaa\x02\x12art.media.platformb\x06proto3"
+	"\x11ProtocolViolation\x10\x04*u\n" +
+	"\rNetworkStatus\x12\x17\n" +
+	"\x13NetworkStatus_Unset\x10\x00\x12\x16\n" +
+	"\x12NetworkStatus_Open\x10\x01\x12\x19\n" +
+	"\x15NetworkStatus_Blocked\x10\x02\x12\x18\n" +
+	"\x14NetworkStatus_Absent\x10\x03B@Z)github.com/art-media-platform/amp.SDK/amp\xaa\x02\x12art.media.platformb\x06proto3"
 
 var (
 	file_amp_amp_core_proto_rawDescOnce sync.Once
@@ -9790,7 +9851,7 @@ func file_amp_amp_core_proto_rawDescGZIP() []byte {
 	return file_amp_amp_core_proto_rawDescData
 }
 
-var file_amp_amp_core_proto_enumTypes = make([]protoimpl.EnumInfo, 31)
+var file_amp_amp_core_proto_enumTypes = make([]protoimpl.EnumInfo, 32)
 var file_amp_amp_core_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
 var file_amp_amp_core_proto_goTypes = []any{
 	(UriScheme)(0),                  // 0: amp.UriScheme
@@ -9824,250 +9885,251 @@ var file_amp_amp_core_proto_goTypes = []any{
 	(TrustState)(0),                 // 28: amp.TrustState
 	(ArchiveMode)(0),                // 29: amp.ArchiveMode
 	(RefusalClass)(0),               // 30: amp.RefusalClass
-	(*Tag)(nil),                     // 31: amp.Tag
-	(*Tags)(nil),                    // 32: amp.Tags
-	(*Address)(nil),                 // 33: amp.Address
-	(*UIDRange)(nil),                // 34: amp.UIDRange
-	(*TxEnvelope)(nil),              // 35: amp.TxEnvelope
-	(*TxHeader)(nil),                // 36: amp.TxHeader
-	(*PinRequest)(nil),              // 37: amp.PinRequest
-	(*ItemSelector)(nil),            // 38: amp.ItemSelector
-	(*ItemSpan)(nil),                // 39: amp.ItemSpan
-	(*Login)(nil),                   // 40: amp.Login
-	(*LoginChallenge)(nil),          // 41: amp.LoginChallenge
-	(*LoginResponse)(nil),           // 42: amp.LoginResponse
-	(*LoginCheckpoint)(nil),         // 43: amp.LoginCheckpoint
-	(*BrandIdentity)(nil),           // 44: amp.BrandIdentity
-	(*BrandMark)(nil),               // 45: amp.BrandMark
-	(*VaultConfig)(nil),             // 46: amp.VaultConfig
-	(*PlanetCharter)(nil),           // 47: amp.PlanetCharter
-	(*EpochTerms)(nil),              // 48: amp.EpochTerms
-	(*PlanetEpoch)(nil),             // 49: amp.PlanetEpoch
-	(*CoSignature)(nil),             // 50: amp.CoSignature
-	(*PlanetOrigin)(nil),            // 51: amp.PlanetOrigin
-	(*EpochLink)(nil),               // 52: amp.EpochLink
-	(*WrappedKey)(nil),              // 53: amp.WrappedKey
-	(*MemberEpoch)(nil),             // 54: amp.MemberEpoch
-	(*AdmissionAct)(nil),            // 55: amp.AdmissionAct
-	(*AttrScope)(nil),               // 56: amp.AttrScope
-	(*AccessGrant)(nil),             // 57: amp.AccessGrant
-	(*AccessGrants)(nil),            // 58: amp.AccessGrants
-	(*ChannelEpoch)(nil),            // 59: amp.ChannelEpoch
-	(*NodeLogEntry)(nil),            // 60: amp.NodeLogEntry
-	(*NodeMessage)(nil),             // 61: amp.NodeMessage
-	(*Attestation)(nil),             // 62: amp.Attestation
-	(*Equivalence)(nil),             // 63: amp.Equivalence
-	(*Withdraw)(nil),                // 64: amp.Withdraw
-	(*PlanetInvite)(nil),            // 65: amp.PlanetInvite
-	(*PlanetInviteOp)(nil),          // 66: amp.PlanetInviteOp
-	(*PlanetInvitePolicy)(nil),      // 67: amp.PlanetInvitePolicy
-	(*PlanetInviteRedemption)(nil),  // 68: amp.PlanetInviteRedemption
-	(*BlobRef)(nil),                 // 69: amp.BlobRef
-	(*BlobMeta)(nil),                // 70: amp.BlobMeta
-	(*BlobPullRequest)(nil),         // 71: amp.BlobPullRequest
-	(*BlobProgress)(nil),            // 72: amp.BlobProgress
-	(*BlobActiveSpan)(nil),          // 73: amp.BlobActiveSpan
-	(*PlanetStorageOpts)(nil),       // 74: amp.PlanetStorageOpts
-	(*BlobEntry)(nil),               // 75: amp.BlobEntry
-	(*Artifact)(nil),                // 76: amp.Artifact
-	(*CodexManifest)(nil),           // 77: amp.CodexManifest
-	(*CodexHeader)(nil),             // 78: amp.CodexHeader
-	(*ChronicleCompactPoint)(nil),   // 79: amp.ChronicleCompactPoint
-	(*ChronicleCompactHistory)(nil), // 80: amp.ChronicleCompactHistory
-	(*ChronicleCompact)(nil),        // 81: amp.ChronicleCompact
-	(*ChronicleManifest)(nil),       // 82: amp.ChronicleManifest
-	(*ChronicleHeader)(nil),         // 83: amp.ChronicleHeader
-	(*AppTarget)(nil),               // 84: amp.AppTarget
-	(*AppLink)(nil),                 // 85: amp.AppLink
-	(*CrateRef)(nil),                // 86: amp.CrateRef
-	(*Brand)(nil),                   // 87: amp.Brand
-	(*VaultAddr)(nil),               // 88: amp.VaultAddr
-	(*NameServiceRecord)(nil),       // 89: amp.NameServiceRecord
-	(*FederationPeer)(nil),          // 90: amp.FederationPeer
-	(*FederationDirectory)(nil),     // 91: amp.FederationDirectory
-	(*SyncMsg)(nil),                 // 92: amp.SyncMsg
-	(*SyncWatchList)(nil),           // 93: amp.SyncWatchList
-	(*MemberVaultAttestation)(nil),  // 94: amp.MemberVaultAttestation
-	(*SyncPlanetStatus)(nil),        // 95: amp.SyncPlanetStatus
-	(*SyncRangeOffer)(nil),          // 96: amp.SyncRangeOffer
-	(*SyncRangeRequest)(nil),        // 97: amp.SyncRangeRequest
-	(*SyncTxRefused)(nil),           // 98: amp.SyncTxRefused
-	(*SyncNodeSpanRequest)(nil),     // 99: amp.SyncNodeSpanRequest
-	(*SyncNodeSpans)(nil),           // 100: amp.SyncNodeSpans
-	(*safe.KeyRef)(nil),             // 101: safe.KeyRef
-	(safe.HashKitID)(0),             // 102: safe.HashKitID
-	(*safe.EncryptedSymKey)(nil),    // 103: safe.EncryptedSymKey
-	(safe.KeyRole)(0),               // 104: safe.KeyRole
-	(*status.Status)(nil),           // 105: status.Status
-	(*safe.KeyPairRecord)(nil),      // 106: safe.KeyPairRecord
+	(NetworkStatus)(0),              // 31: amp.NetworkStatus
+	(*Tag)(nil),                     // 32: amp.Tag
+	(*Tags)(nil),                    // 33: amp.Tags
+	(*Address)(nil),                 // 34: amp.Address
+	(*UIDRange)(nil),                // 35: amp.UIDRange
+	(*TxEnvelope)(nil),              // 36: amp.TxEnvelope
+	(*TxHeader)(nil),                // 37: amp.TxHeader
+	(*PinRequest)(nil),              // 38: amp.PinRequest
+	(*ItemSelector)(nil),            // 39: amp.ItemSelector
+	(*ItemSpan)(nil),                // 40: amp.ItemSpan
+	(*Login)(nil),                   // 41: amp.Login
+	(*LoginChallenge)(nil),          // 42: amp.LoginChallenge
+	(*LoginResponse)(nil),           // 43: amp.LoginResponse
+	(*LoginCheckpoint)(nil),         // 44: amp.LoginCheckpoint
+	(*BrandIdentity)(nil),           // 45: amp.BrandIdentity
+	(*BrandMark)(nil),               // 46: amp.BrandMark
+	(*VaultConfig)(nil),             // 47: amp.VaultConfig
+	(*PlanetCharter)(nil),           // 48: amp.PlanetCharter
+	(*EpochTerms)(nil),              // 49: amp.EpochTerms
+	(*PlanetEpoch)(nil),             // 50: amp.PlanetEpoch
+	(*CoSignature)(nil),             // 51: amp.CoSignature
+	(*PlanetOrigin)(nil),            // 52: amp.PlanetOrigin
+	(*EpochLink)(nil),               // 53: amp.EpochLink
+	(*WrappedKey)(nil),              // 54: amp.WrappedKey
+	(*MemberEpoch)(nil),             // 55: amp.MemberEpoch
+	(*AdmissionAct)(nil),            // 56: amp.AdmissionAct
+	(*AttrScope)(nil),               // 57: amp.AttrScope
+	(*AccessGrant)(nil),             // 58: amp.AccessGrant
+	(*AccessGrants)(nil),            // 59: amp.AccessGrants
+	(*ChannelEpoch)(nil),            // 60: amp.ChannelEpoch
+	(*NodeLogEntry)(nil),            // 61: amp.NodeLogEntry
+	(*NodeMessage)(nil),             // 62: amp.NodeMessage
+	(*Attestation)(nil),             // 63: amp.Attestation
+	(*Equivalence)(nil),             // 64: amp.Equivalence
+	(*Withdraw)(nil),                // 65: amp.Withdraw
+	(*PlanetInvite)(nil),            // 66: amp.PlanetInvite
+	(*PlanetInviteOp)(nil),          // 67: amp.PlanetInviteOp
+	(*PlanetInvitePolicy)(nil),      // 68: amp.PlanetInvitePolicy
+	(*PlanetInviteRedemption)(nil),  // 69: amp.PlanetInviteRedemption
+	(*BlobRef)(nil),                 // 70: amp.BlobRef
+	(*BlobMeta)(nil),                // 71: amp.BlobMeta
+	(*BlobPullRequest)(nil),         // 72: amp.BlobPullRequest
+	(*BlobProgress)(nil),            // 73: amp.BlobProgress
+	(*BlobActiveSpan)(nil),          // 74: amp.BlobActiveSpan
+	(*PlanetStorageOpts)(nil),       // 75: amp.PlanetStorageOpts
+	(*BlobEntry)(nil),               // 76: amp.BlobEntry
+	(*Artifact)(nil),                // 77: amp.Artifact
+	(*CodexManifest)(nil),           // 78: amp.CodexManifest
+	(*CodexHeader)(nil),             // 79: amp.CodexHeader
+	(*ChronicleCompactPoint)(nil),   // 80: amp.ChronicleCompactPoint
+	(*ChronicleCompactHistory)(nil), // 81: amp.ChronicleCompactHistory
+	(*ChronicleCompact)(nil),        // 82: amp.ChronicleCompact
+	(*ChronicleManifest)(nil),       // 83: amp.ChronicleManifest
+	(*ChronicleHeader)(nil),         // 84: amp.ChronicleHeader
+	(*AppTarget)(nil),               // 85: amp.AppTarget
+	(*AppLink)(nil),                 // 86: amp.AppLink
+	(*CrateRef)(nil),                // 87: amp.CrateRef
+	(*Brand)(nil),                   // 88: amp.Brand
+	(*VaultAddr)(nil),               // 89: amp.VaultAddr
+	(*NameServiceRecord)(nil),       // 90: amp.NameServiceRecord
+	(*FederationPeer)(nil),          // 91: amp.FederationPeer
+	(*FederationDirectory)(nil),     // 92: amp.FederationDirectory
+	(*SyncMsg)(nil),                 // 93: amp.SyncMsg
+	(*SyncWatchList)(nil),           // 94: amp.SyncWatchList
+	(*MemberVaultAttestation)(nil),  // 95: amp.MemberVaultAttestation
+	(*SyncPlanetStatus)(nil),        // 96: amp.SyncPlanetStatus
+	(*SyncRangeOffer)(nil),          // 97: amp.SyncRangeOffer
+	(*SyncRangeRequest)(nil),        // 98: amp.SyncRangeRequest
+	(*SyncTxRefused)(nil),           // 99: amp.SyncTxRefused
+	(*SyncNodeSpanRequest)(nil),     // 100: amp.SyncNodeSpanRequest
+	(*SyncNodeSpans)(nil),           // 101: amp.SyncNodeSpans
+	(*safe.KeyRef)(nil),             // 102: safe.KeyRef
+	(safe.HashKitID)(0),             // 103: safe.HashKitID
+	(*safe.EncryptedSymKey)(nil),    // 104: safe.EncryptedSymKey
+	(safe.KeyRole)(0),               // 105: safe.KeyRole
+	(*status.Status)(nil),           // 106: status.Status
+	(*safe.KeyPairRecord)(nil),      // 107: safe.KeyPairRecord
 }
 var file_amp_amp_core_proto_depIdxs = []int32{
 	1,   // 0: amp.Tag.Units:type_name -> amp.Units
-	31,  // 1: amp.Tags.Head:type_name -> amp.Tag
-	31,  // 2: amp.Tags.SubTags:type_name -> amp.Tag
-	32,  // 3: amp.Tags.Children:type_name -> amp.Tags
+	32,  // 1: amp.Tags.Head:type_name -> amp.Tag
+	32,  // 2: amp.Tags.SubTags:type_name -> amp.Tag
+	33,  // 3: amp.Tags.Children:type_name -> amp.Tags
 	5,   // 4: amp.TxHeader.Status:type_name -> amp.PinStatus
-	37,  // 5: amp.TxHeader.Request:type_name -> amp.PinRequest
+	38,  // 5: amp.TxHeader.Request:type_name -> amp.PinRequest
 	6,   // 6: amp.PinRequest.Mode:type_name -> amp.PinMode
-	38,  // 7: amp.PinRequest.Selector:type_name -> amp.ItemSelector
-	39,  // 8: amp.ItemSelector.Spans:type_name -> amp.ItemSpan
-	31,  // 9: amp.Login.Member:type_name -> amp.Tag
-	31,  // 10: amp.Login.Planet:type_name -> amp.Tag
-	31,  // 11: amp.Login.Device:type_name -> amp.Tag
-	43,  // 12: amp.Login.Checkpoint:type_name -> amp.LoginCheckpoint
-	101, // 13: amp.Login.SigningKey:type_name -> safe.KeyRef
-	31,  // 14: amp.BrandIdentity.NamedBy:type_name -> amp.Tag
-	44,  // 15: amp.BrandMark.Identity:type_name -> amp.BrandIdentity
-	32,  // 16: amp.BrandMark.Glyphs:type_name -> amp.Tags
-	88,  // 17: amp.VaultConfig.VaultAddrs:type_name -> amp.VaultAddr
-	31,  // 18: amp.PlanetCharter.PlanetID:type_name -> amp.Tag
-	31,  // 19: amp.PlanetCharter.GenesisEpoch:type_name -> amp.Tag
-	31,  // 20: amp.PlanetCharter.ParentPlanet:type_name -> amp.Tag
-	51,  // 21: amp.PlanetCharter.Origin:type_name -> amp.PlanetOrigin
+	39,  // 7: amp.PinRequest.Selector:type_name -> amp.ItemSelector
+	40,  // 8: amp.ItemSelector.Spans:type_name -> amp.ItemSpan
+	32,  // 9: amp.Login.Member:type_name -> amp.Tag
+	32,  // 10: amp.Login.Planet:type_name -> amp.Tag
+	32,  // 11: amp.Login.Device:type_name -> amp.Tag
+	44,  // 12: amp.Login.Checkpoint:type_name -> amp.LoginCheckpoint
+	102, // 13: amp.Login.SigningKey:type_name -> safe.KeyRef
+	32,  // 14: amp.BrandIdentity.NamedBy:type_name -> amp.Tag
+	45,  // 15: amp.BrandMark.Identity:type_name -> amp.BrandIdentity
+	33,  // 16: amp.BrandMark.Glyphs:type_name -> amp.Tags
+	89,  // 17: amp.VaultConfig.VaultAddrs:type_name -> amp.VaultAddr
+	32,  // 18: amp.PlanetCharter.PlanetID:type_name -> amp.Tag
+	32,  // 19: amp.PlanetCharter.GenesisEpoch:type_name -> amp.Tag
+	32,  // 20: amp.PlanetCharter.ParentPlanet:type_name -> amp.Tag
+	52,  // 21: amp.PlanetCharter.Origin:type_name -> amp.PlanetOrigin
 	11,  // 22: amp.PlanetCharter.Privacy:type_name -> amp.PrivacyMode
-	32,  // 23: amp.PlanetCharter.Declaration:type_name -> amp.Tags
-	31,  // 24: amp.PlanetCharter.Founders:type_name -> amp.Tag
+	33,  // 23: amp.PlanetCharter.Declaration:type_name -> amp.Tags
+	32,  // 24: amp.PlanetCharter.Founders:type_name -> amp.Tag
 	12,  // 25: amp.PlanetCharter.RequiredFeatures:type_name -> amp.CharterFeature
-	31,  // 26: amp.EpochTerms.EpochTag:type_name -> amp.Tag
-	31,  // 27: amp.EpochTerms.PreviousEpoch:type_name -> amp.Tag
-	102, // 28: amp.EpochTerms.HashKit:type_name -> safe.HashKitID
-	45,  // 29: amp.EpochTerms.Mark:type_name -> amp.BrandMark
-	31,  // 30: amp.EpochTerms.Foyer:type_name -> amp.Tag
-	31,  // 31: amp.EpochTerms.Index:type_name -> amp.Tag
-	31,  // 32: amp.EpochTerms.GovernanceGroup:type_name -> amp.Tag
+	32,  // 26: amp.EpochTerms.EpochTag:type_name -> amp.Tag
+	32,  // 27: amp.EpochTerms.PreviousEpoch:type_name -> amp.Tag
+	103, // 28: amp.EpochTerms.HashKit:type_name -> safe.HashKitID
+	46,  // 29: amp.EpochTerms.Mark:type_name -> amp.BrandMark
+	32,  // 30: amp.EpochTerms.Foyer:type_name -> amp.Tag
+	32,  // 31: amp.EpochTerms.Index:type_name -> amp.Tag
+	32,  // 32: amp.EpochTerms.GovernanceGroup:type_name -> amp.Tag
 	8,   // 33: amp.EpochTerms.Seal:type_name -> amp.SealState
 	9,   // 34: amp.EpochTerms.Admission:type_name -> amp.MemberAdmission
-	33,  // 35: amp.EpochTerms.CodexEdition:type_name -> amp.Address
-	46,  // 36: amp.EpochTerms.VaultConfig:type_name -> amp.VaultConfig
-	31,  // 37: amp.EpochTerms.LicenseClass:type_name -> amp.Tag
-	31,  // 38: amp.EpochTerms.ContentSealedSince:type_name -> amp.Tag
+	34,  // 35: amp.EpochTerms.CodexEdition:type_name -> amp.Address
+	47,  // 36: amp.EpochTerms.VaultConfig:type_name -> amp.VaultConfig
+	32,  // 37: amp.EpochTerms.LicenseClass:type_name -> amp.Tag
+	32,  // 38: amp.EpochTerms.ContentSealedSince:type_name -> amp.Tag
 	10,  // 39: amp.EpochTerms.DelegatedAdmission:type_name -> amp.DelegatedAdmission
-	31,  // 40: amp.PlanetEpoch.EpochTag:type_name -> amp.Tag
-	50,  // 41: amp.PlanetEpoch.Signatures:type_name -> amp.CoSignature
-	50,  // 42: amp.PlanetEpoch.Witnesses:type_name -> amp.CoSignature
-	31,  // 43: amp.CoSignature.MemberTag:type_name -> amp.Tag
-	31,  // 44: amp.PlanetOrigin.FromPlanet:type_name -> amp.Tag
-	31,  // 45: amp.PlanetOrigin.FromEpoch:type_name -> amp.Tag
-	31,  // 46: amp.EpochLink.FromEpoch:type_name -> amp.Tag
-	31,  // 47: amp.EpochLink.ToEpoch:type_name -> amp.Tag
-	103, // 48: amp.EpochLink.Box:type_name -> safe.EncryptedSymKey
-	104, // 49: amp.WrappedKey.Role:type_name -> safe.KeyRole
-	31,  // 50: amp.MemberEpoch.MemberTag:type_name -> amp.Tag
-	31,  // 51: amp.MemberEpoch.Node:type_name -> amp.Tag
-	31,  // 52: amp.MemberEpoch.Epoch:type_name -> amp.Tag
-	53,  // 53: amp.MemberEpoch.WrappedKeys:type_name -> amp.WrappedKey
+	32,  // 40: amp.PlanetEpoch.EpochTag:type_name -> amp.Tag
+	51,  // 41: amp.PlanetEpoch.Signatures:type_name -> amp.CoSignature
+	51,  // 42: amp.PlanetEpoch.Witnesses:type_name -> amp.CoSignature
+	32,  // 43: amp.CoSignature.MemberTag:type_name -> amp.Tag
+	32,  // 44: amp.PlanetOrigin.FromPlanet:type_name -> amp.Tag
+	32,  // 45: amp.PlanetOrigin.FromEpoch:type_name -> amp.Tag
+	32,  // 46: amp.EpochLink.FromEpoch:type_name -> amp.Tag
+	32,  // 47: amp.EpochLink.ToEpoch:type_name -> amp.Tag
+	104, // 48: amp.EpochLink.Box:type_name -> safe.EncryptedSymKey
+	105, // 49: amp.WrappedKey.Role:type_name -> safe.KeyRole
+	32,  // 50: amp.MemberEpoch.MemberTag:type_name -> amp.Tag
+	32,  // 51: amp.MemberEpoch.Node:type_name -> amp.Tag
+	32,  // 52: amp.MemberEpoch.Epoch:type_name -> amp.Tag
+	54,  // 53: amp.MemberEpoch.WrappedKeys:type_name -> amp.WrappedKey
 	13,  // 54: amp.MemberEpoch.Status:type_name -> amp.MemberStatus
-	101, // 55: amp.MemberEpoch.SigningKey:type_name -> safe.KeyRef
-	101, // 56: amp.MemberEpoch.EncryptKey:type_name -> safe.KeyRef
-	33,  // 57: amp.MemberEpoch.Cites:type_name -> amp.Address
-	31,  // 58: amp.MemberEpoch.Kind:type_name -> amp.Tag
-	33,  // 59: amp.MemberEpoch.ContinuesFrom:type_name -> amp.Address
-	50,  // 60: amp.MemberEpoch.ReKey:type_name -> amp.CoSignature
-	101, // 61: amp.MemberEpoch.ReKeyPrior:type_name -> safe.KeyRef
-	55,  // 62: amp.MemberEpoch.AdmissionAct:type_name -> amp.AdmissionAct
-	50,  // 63: amp.MemberEpoch.StatusQuorum:type_name -> amp.CoSignature
-	33,  // 64: amp.AdmissionAct.Redemption:type_name -> amp.Address
-	33,  // 65: amp.AdmissionAct.Policy:type_name -> amp.Address
-	31,  // 66: amp.AccessGrant.MemberTag:type_name -> amp.Tag
+	102, // 55: amp.MemberEpoch.SigningKey:type_name -> safe.KeyRef
+	102, // 56: amp.MemberEpoch.EncryptKey:type_name -> safe.KeyRef
+	34,  // 57: amp.MemberEpoch.Cites:type_name -> amp.Address
+	32,  // 58: amp.MemberEpoch.Kind:type_name -> amp.Tag
+	34,  // 59: amp.MemberEpoch.ContinuesFrom:type_name -> amp.Address
+	51,  // 60: amp.MemberEpoch.ReKey:type_name -> amp.CoSignature
+	102, // 61: amp.MemberEpoch.ReKeyPrior:type_name -> safe.KeyRef
+	56,  // 62: amp.MemberEpoch.AdmissionAct:type_name -> amp.AdmissionAct
+	51,  // 63: amp.MemberEpoch.StatusQuorum:type_name -> amp.CoSignature
+	34,  // 64: amp.AdmissionAct.Redemption:type_name -> amp.Address
+	34,  // 65: amp.AdmissionAct.Policy:type_name -> amp.Address
+	32,  // 66: amp.AccessGrant.MemberTag:type_name -> amp.Tag
 	14,  // 67: amp.AccessGrant.Access:type_name -> amp.Access
 	15,  // 68: amp.AccessGrant.Capabilities:type_name -> amp.WatchdogCapability
-	56,  // 69: amp.AccessGrant.Scopes:type_name -> amp.AttrScope
-	57,  // 70: amp.AccessGrants.Grants:type_name -> amp.AccessGrant
-	31,  // 71: amp.ChannelEpoch.Channel:type_name -> amp.Tag
-	31,  // 72: amp.ChannelEpoch.Parent:type_name -> amp.Tag
-	31,  // 73: amp.ChannelEpoch.ChType:type_name -> amp.Tag
+	57,  // 69: amp.AccessGrant.Scopes:type_name -> amp.AttrScope
+	58,  // 70: amp.AccessGrants.Grants:type_name -> amp.AccessGrant
+	32,  // 71: amp.ChannelEpoch.Channel:type_name -> amp.Tag
+	32,  // 72: amp.ChannelEpoch.Parent:type_name -> amp.Tag
+	32,  // 73: amp.ChannelEpoch.ChType:type_name -> amp.Tag
 	16,  // 74: amp.ChannelEpoch.ContentPolicy:type_name -> amp.ContentPolicy
-	58,  // 75: amp.ChannelEpoch.MemberGrants:type_name -> amp.AccessGrants
-	58,  // 76: amp.ChannelEpoch.DefaultGrants:type_name -> amp.AccessGrants
-	33,  // 77: amp.ChannelEpoch.Cites:type_name -> amp.Address
-	105, // 78: amp.NodeLogEntry.Status:type_name -> status.Status
-	31,  // 79: amp.NodeLogEntry.Body:type_name -> amp.Tag
-	31,  // 80: amp.NodeLogEntry.Recipients:type_name -> amp.Tag
-	105, // 81: amp.NodeMessage.Status:type_name -> status.Status
-	31,  // 82: amp.NodeMessage.Body:type_name -> amp.Tag
-	31,  // 83: amp.NodeMessage.Recipients:type_name -> amp.Tag
-	31,  // 84: amp.Attestation.Subject:type_name -> amp.Tag
+	59,  // 75: amp.ChannelEpoch.MemberGrants:type_name -> amp.AccessGrants
+	59,  // 76: amp.ChannelEpoch.DefaultGrants:type_name -> amp.AccessGrants
+	34,  // 77: amp.ChannelEpoch.Cites:type_name -> amp.Address
+	106, // 78: amp.NodeLogEntry.Status:type_name -> status.Status
+	32,  // 79: amp.NodeLogEntry.Body:type_name -> amp.Tag
+	32,  // 80: amp.NodeLogEntry.Recipients:type_name -> amp.Tag
+	106, // 81: amp.NodeMessage.Status:type_name -> status.Status
+	32,  // 82: amp.NodeMessage.Body:type_name -> amp.Tag
+	32,  // 83: amp.NodeMessage.Recipients:type_name -> amp.Tag
+	32,  // 84: amp.Attestation.Subject:type_name -> amp.Tag
 	17,  // 85: amp.Attestation.Type:type_name -> amp.AttestationType
-	31,  // 86: amp.Attestation.ObserverID:type_name -> amp.Tag
-	31,  // 87: amp.Attestation.Modality:type_name -> amp.Tag
-	31,  // 88: amp.Equivalence.LeftAddress:type_name -> amp.Tag
-	31,  // 89: amp.Equivalence.RightAddress:type_name -> amp.Tag
-	31,  // 90: amp.Equivalence.Context:type_name -> amp.Tag
-	31,  // 91: amp.Equivalence.Strength:type_name -> amp.Tag
-	31,  // 92: amp.Withdraw.Subject:type_name -> amp.Tag
-	33,  // 93: amp.Withdraw.Withdrawn:type_name -> amp.Address
+	32,  // 86: amp.Attestation.ObserverID:type_name -> amp.Tag
+	32,  // 87: amp.Attestation.Modality:type_name -> amp.Tag
+	32,  // 88: amp.Equivalence.LeftAddress:type_name -> amp.Tag
+	32,  // 89: amp.Equivalence.RightAddress:type_name -> amp.Tag
+	32,  // 90: amp.Equivalence.Context:type_name -> amp.Tag
+	32,  // 91: amp.Equivalence.Strength:type_name -> amp.Tag
+	32,  // 92: amp.Withdraw.Subject:type_name -> amp.Tag
+	34,  // 93: amp.Withdraw.Withdrawn:type_name -> amp.Address
 	18,  // 94: amp.Withdraw.Reason:type_name -> amp.WithdrawReason
-	33,  // 95: amp.Withdraw.Delegation:type_name -> amp.Address
-	31,  // 96: amp.PlanetInvite.PlanetTag:type_name -> amp.Tag
-	31,  // 97: amp.PlanetInvite.EpochTag:type_name -> amp.Tag
-	31,  // 98: amp.PlanetInvite.MemberTag:type_name -> amp.Tag
-	106, // 99: amp.PlanetInvite.TempKey:type_name -> safe.KeyPairRecord
-	88,  // 100: amp.PlanetInvite.VaultAddrs:type_name -> amp.VaultAddr
-	103, // 101: amp.PlanetInvite.EpochKey:type_name -> safe.EncryptedSymKey
+	34,  // 95: amp.Withdraw.Delegation:type_name -> amp.Address
+	32,  // 96: amp.PlanetInvite.PlanetTag:type_name -> amp.Tag
+	32,  // 97: amp.PlanetInvite.EpochTag:type_name -> amp.Tag
+	32,  // 98: amp.PlanetInvite.MemberTag:type_name -> amp.Tag
+	107, // 99: amp.PlanetInvite.TempKey:type_name -> safe.KeyPairRecord
+	89,  // 100: amp.PlanetInvite.VaultAddrs:type_name -> amp.VaultAddr
+	104, // 101: amp.PlanetInvite.EpochKey:type_name -> safe.EncryptedSymKey
 	14,  // 102: amp.PlanetInvite.GrantedAccess:type_name -> amp.Access
-	106, // 103: amp.PlanetInvite.RedeemKey:type_name -> safe.KeyPairRecord
-	102, // 104: amp.PlanetInvite.HashKitID:type_name -> safe.HashKitID
-	31,  // 105: amp.PlanetInviteOp.PlanetTag:type_name -> amp.Tag
+	107, // 103: amp.PlanetInvite.RedeemKey:type_name -> safe.KeyPairRecord
+	103, // 104: amp.PlanetInvite.HashKitID:type_name -> safe.HashKitID
+	32,  // 105: amp.PlanetInviteOp.PlanetTag:type_name -> amp.Tag
 	14,  // 106: amp.PlanetInviteOp.GrantedAccess:type_name -> amp.Access
 	19,  // 107: amp.PlanetInviteOp.JoinState:type_name -> amp.JoinState
 	14,  // 108: amp.PlanetInvitePolicy.GrantedAccess:type_name -> amp.Access
 	20,  // 109: amp.PlanetInvitePolicy.Status:type_name -> amp.InviteStatus
-	101, // 110: amp.PlanetInvitePolicy.RedeemKey:type_name -> safe.KeyRef
+	102, // 110: amp.PlanetInvitePolicy.RedeemKey:type_name -> safe.KeyRef
 	14,  // 111: amp.PlanetInviteRedemption.GrantedAccess:type_name -> amp.Access
-	101, // 112: amp.PlanetInviteRedemption.MemberSigningKey:type_name -> safe.KeyRef
-	102, // 113: amp.BlobRef.HashKitID:type_name -> safe.HashKitID
-	31,  // 114: amp.BlobRef.AssetTag:type_name -> amp.Tag
-	31,  // 115: amp.BlobRef.BlobTag:type_name -> amp.Tag
-	69,  // 116: amp.BlobPullRequest.Ref:type_name -> amp.BlobRef
+	102, // 112: amp.PlanetInviteRedemption.MemberSigningKey:type_name -> safe.KeyRef
+	103, // 113: amp.BlobRef.HashKitID:type_name -> safe.HashKitID
+	32,  // 114: amp.BlobRef.AssetTag:type_name -> amp.Tag
+	32,  // 115: amp.BlobRef.BlobTag:type_name -> amp.Tag
+	70,  // 116: amp.BlobPullRequest.Ref:type_name -> amp.BlobRef
 	21,  // 117: amp.BlobPullRequest.Kind:type_name -> amp.BlobPullKind
 	22,  // 118: amp.BlobProgress.PullState:type_name -> amp.BlobPullState
 	23,  // 119: amp.BlobProgress.ReaderState:type_name -> amp.BlobReaderState
 	24,  // 120: amp.BlobProgress.Reason:type_name -> amp.BlobPullReason
 	25,  // 121: amp.BlobProgress.MetaState:type_name -> amp.BlobMetaState
-	73,  // 122: amp.BlobProgress.Active:type_name -> amp.BlobActiveSpan
+	74,  // 122: amp.BlobProgress.Active:type_name -> amp.BlobActiveSpan
 	26,  // 123: amp.BlobActiveSpan.State:type_name -> amp.BlobSpanState
-	69,  // 124: amp.Artifact.BlobValue:type_name -> amp.BlobRef
-	31,  // 125: amp.CodexManifest.AttributeKinds:type_name -> amp.Tag
-	31,  // 126: amp.CodexHeader.SourcePlanet:type_name -> amp.Tag
-	31,  // 127: amp.CodexHeader.SourceEpoch:type_name -> amp.Tag
-	51,  // 128: amp.CodexHeader.Origin:type_name -> amp.PlanetOrigin
-	77,  // 129: amp.CodexHeader.Manifest:type_name -> amp.CodexManifest
-	102, // 130: amp.CodexHeader.DigestHashKit:type_name -> safe.HashKitID
-	79,  // 131: amp.ChronicleCompactHistory.Points:type_name -> amp.ChronicleCompactPoint
-	31,  // 132: amp.ChronicleHeader.SourcePlanet:type_name -> amp.Tag
-	31,  // 133: amp.ChronicleHeader.SourceEpoch:type_name -> amp.Tag
-	34,  // 134: amp.ChronicleHeader.Range:type_name -> amp.UIDRange
-	80,  // 135: amp.ChronicleHeader.CompactHistory:type_name -> amp.ChronicleCompactHistory
-	102, // 136: amp.ChronicleHeader.DigestHashKit:type_name -> safe.HashKitID
-	82,  // 137: amp.ChronicleHeader.Manifest:type_name -> amp.ChronicleManifest
+	70,  // 124: amp.Artifact.BlobValue:type_name -> amp.BlobRef
+	32,  // 125: amp.CodexManifest.AttributeKinds:type_name -> amp.Tag
+	32,  // 126: amp.CodexHeader.SourcePlanet:type_name -> amp.Tag
+	32,  // 127: amp.CodexHeader.SourceEpoch:type_name -> amp.Tag
+	52,  // 128: amp.CodexHeader.Origin:type_name -> amp.PlanetOrigin
+	78,  // 129: amp.CodexHeader.Manifest:type_name -> amp.CodexManifest
+	103, // 130: amp.CodexHeader.DigestHashKit:type_name -> safe.HashKitID
+	80,  // 131: amp.ChronicleCompactHistory.Points:type_name -> amp.ChronicleCompactPoint
+	32,  // 132: amp.ChronicleHeader.SourcePlanet:type_name -> amp.Tag
+	32,  // 133: amp.ChronicleHeader.SourceEpoch:type_name -> amp.Tag
+	35,  // 134: amp.ChronicleHeader.Range:type_name -> amp.UIDRange
+	81,  // 135: amp.ChronicleHeader.CompactHistory:type_name -> amp.ChronicleCompactHistory
+	103, // 136: amp.ChronicleHeader.DigestHashKit:type_name -> safe.HashKitID
+	83,  // 137: amp.ChronicleHeader.Manifest:type_name -> amp.ChronicleManifest
 	27,  // 138: amp.AppTarget.Platform:type_name -> amp.PlatformID
-	44,  // 139: amp.Brand.Identity:type_name -> amp.BrandIdentity
-	84,  // 140: amp.Brand.Targets:type_name -> amp.AppTarget
-	85,  // 141: amp.Brand.Links:type_name -> amp.AppLink
-	86,  // 142: amp.Brand.BundledCrates:type_name -> amp.CrateRef
-	31,  // 143: amp.Brand.TemplateSet:type_name -> amp.Tag
-	90,  // 144: amp.Brand.DefaultPlanets:type_name -> amp.FederationPeer
-	31,  // 145: amp.NameServiceRecord.PlanetID:type_name -> amp.Tag
-	33,  // 146: amp.NameServiceRecord.BrandAddr:type_name -> amp.Address
-	87,  // 147: amp.NameServiceRecord.BrandSnapshot:type_name -> amp.Brand
-	88,  // 148: amp.NameServiceRecord.VaultAddrs:type_name -> amp.VaultAddr
-	31,  // 149: amp.NameServiceRecord.RegisteredAt:type_name -> amp.Tag
-	31,  // 150: amp.NameServiceRecord.RegisteredBy:type_name -> amp.Tag
-	31,  // 151: amp.FederationPeer.FederationID:type_name -> amp.Tag
-	88,  // 152: amp.FederationPeer.VaultAddrs:type_name -> amp.VaultAddr
-	90,  // 153: amp.FederationDirectory.Peers:type_name -> amp.FederationPeer
-	93,  // 154: amp.SyncMsg.WatchList:type_name -> amp.SyncWatchList
-	96,  // 155: amp.SyncMsg.RangeOffer:type_name -> amp.SyncRangeOffer
-	97,  // 156: amp.SyncMsg.RangeRequest:type_name -> amp.SyncRangeRequest
-	99,  // 157: amp.SyncMsg.NodeSpanRequest:type_name -> amp.SyncNodeSpanRequest
-	100, // 158: amp.SyncMsg.NodeSpans:type_name -> amp.SyncNodeSpans
-	98,  // 159: amp.SyncMsg.TxRefused:type_name -> amp.SyncTxRefused
-	95,  // 160: amp.SyncWatchList.Planets:type_name -> amp.SyncPlanetStatus
-	94,  // 161: amp.SyncWatchList.Attestations:type_name -> amp.MemberVaultAttestation
-	34,  // 162: amp.SyncPlanetStatus.Held:type_name -> amp.UIDRange
+	45,  // 139: amp.Brand.Identity:type_name -> amp.BrandIdentity
+	85,  // 140: amp.Brand.Targets:type_name -> amp.AppTarget
+	86,  // 141: amp.Brand.Links:type_name -> amp.AppLink
+	87,  // 142: amp.Brand.BundledCrates:type_name -> amp.CrateRef
+	32,  // 143: amp.Brand.TemplateSet:type_name -> amp.Tag
+	91,  // 144: amp.Brand.DefaultPlanets:type_name -> amp.FederationPeer
+	32,  // 145: amp.NameServiceRecord.PlanetID:type_name -> amp.Tag
+	34,  // 146: amp.NameServiceRecord.BrandAddr:type_name -> amp.Address
+	88,  // 147: amp.NameServiceRecord.BrandSnapshot:type_name -> amp.Brand
+	89,  // 148: amp.NameServiceRecord.VaultAddrs:type_name -> amp.VaultAddr
+	32,  // 149: amp.NameServiceRecord.RegisteredAt:type_name -> amp.Tag
+	32,  // 150: amp.NameServiceRecord.RegisteredBy:type_name -> amp.Tag
+	32,  // 151: amp.FederationPeer.FederationID:type_name -> amp.Tag
+	89,  // 152: amp.FederationPeer.VaultAddrs:type_name -> amp.VaultAddr
+	91,  // 153: amp.FederationDirectory.Peers:type_name -> amp.FederationPeer
+	94,  // 154: amp.SyncMsg.WatchList:type_name -> amp.SyncWatchList
+	97,  // 155: amp.SyncMsg.RangeOffer:type_name -> amp.SyncRangeOffer
+	98,  // 156: amp.SyncMsg.RangeRequest:type_name -> amp.SyncRangeRequest
+	100, // 157: amp.SyncMsg.NodeSpanRequest:type_name -> amp.SyncNodeSpanRequest
+	101, // 158: amp.SyncMsg.NodeSpans:type_name -> amp.SyncNodeSpans
+	99,  // 159: amp.SyncMsg.TxRefused:type_name -> amp.SyncTxRefused
+	96,  // 160: amp.SyncWatchList.Planets:type_name -> amp.SyncPlanetStatus
+	95,  // 161: amp.SyncWatchList.Attestations:type_name -> amp.MemberVaultAttestation
+	35,  // 162: amp.SyncPlanetStatus.Held:type_name -> amp.UIDRange
 	29,  // 163: amp.SyncPlanetStatus.ArchiveMode:type_name -> amp.ArchiveMode
 	30,  // 164: amp.SyncTxRefused.Class:type_name -> amp.RefusalClass
-	34,  // 165: amp.SyncNodeSpans.Spans:type_name -> amp.UIDRange
+	35,  // 165: amp.SyncNodeSpans.Spans:type_name -> amp.UIDRange
 	166, // [166:166] is the sub-list for method output_type
 	166, // [166:166] is the sub-list for method input_type
 	166, // [166:166] is the sub-list for extension type_name
@@ -10085,7 +10147,7 @@ func file_amp_amp_core_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_amp_amp_core_proto_rawDesc), len(file_amp_amp_core_proto_rawDesc)),
-			NumEnums:      31,
+			NumEnums:      32,
 			NumMessages:   70,
 			NumExtensions: 0,
 			NumServices:   0,

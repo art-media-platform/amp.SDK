@@ -2481,3 +2481,19 @@ message SyncNodeSpans {
     repeated UIDRange   Spans      = 5;
     bool                Complete   = 6;
 }
+
+
+// ══════════════════════════════════════════════════════════════════════
+// Embedded host boundary (libampd) — AOM MD-unity-client.md §3.6
+// ══════════════════════════════════════════════════════════════════════
+
+// NetworkStatus is the OS's report on the device's network, which an embedding
+// client hands its node through ampd_SetNetworkStatus.  It crosses only the
+// libampd boundary, as its integer: never the vault wire, a store or a TxMsg.
+// The node's keep-connected vault dialers park while it is Blocked or Absent.
+enum NetworkStatus {
+    NetworkStatus_Unset   = 0; // no report: the node dials as if the network were open
+    NetworkStatus_Open    = 1; // traffic may pass
+    NetworkStatus_Blocked = 2; // a network is up and the OS blocks this app's traffic on it
+    NetworkStatus_Absent  = 3; // no network is up
+}
