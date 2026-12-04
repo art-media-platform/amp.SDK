@@ -807,6 +807,61 @@ func (ReticleStyleID) EnumDescriptor() ([]byte, []int) {
 	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{13}
 }
 
+// EcoMode is the device's power-saving override for the frame regulator:
+// Never draws at full rate always; Auto saves power while the OS power saver
+// is on or the device runs hot; On always saves power.  0 → (Control).Default.
+type EcoMode int32
+
+const (
+	EcoMode_EcoMode_Unset EcoMode = 0
+	EcoMode_EcoMode_Auto  EcoMode = 1
+	EcoMode_EcoMode_On    EcoMode = 2
+	EcoMode_EcoMode_Never EcoMode = 3
+)
+
+// Enum value maps for EcoMode.
+var (
+	EcoMode_name = map[int32]string{
+		0: "EcoMode_Unset",
+		1: "EcoMode_Auto",
+		2: "EcoMode_On",
+		3: "EcoMode_Never",
+	}
+	EcoMode_value = map[string]int32{
+		"EcoMode_Unset": 0,
+		"EcoMode_Auto":  1,
+		"EcoMode_On":    2,
+		"EcoMode_Never": 3,
+	}
+)
+
+func (x EcoMode) Enum() *EcoMode {
+	p := new(EcoMode)
+	*p = x
+	return p
+}
+
+func (x EcoMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EcoMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_amp_std_amp_std_proto_enumTypes[14].Descriptor()
+}
+
+func (EcoMode) Type() protoreflect.EnumType {
+	return &file_amp_std_amp_std_proto_enumTypes[14]
+}
+
+func (x EcoMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EcoMode.Descriptor instead.
+func (EcoMode) EnumDescriptor() ([]byte, []int) {
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{14}
+}
+
 // FieldAccess says whether a control may change a value; the strictest of a
 // ControlSpec's and its layers' policies wins.  A value a client does not
 // know reads as read-only.
@@ -852,11 +907,11 @@ func (x FieldAccess) String() string {
 }
 
 func (FieldAccess) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[14].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[15].Descriptor()
 }
 
 func (FieldAccess) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[14]
+	return &file_amp_std_amp_std_proto_enumTypes[15]
 }
 
 func (x FieldAccess) Number() protoreflect.EnumNumber {
@@ -865,7 +920,7 @@ func (x FieldAccess) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FieldAccess.Descriptor instead.
 func (FieldAccess) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{14}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{15}
 }
 
 type RangeScale int32
@@ -898,11 +953,11 @@ func (x RangeScale) String() string {
 }
 
 func (RangeScale) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[15].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[16].Descriptor()
 }
 
 func (RangeScale) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[15]
+	return &file_amp_std_amp_std_proto_enumTypes[16]
 }
 
 func (x RangeScale) Number() protoreflect.EnumNumber {
@@ -911,7 +966,7 @@ func (x RangeScale) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RangeScale.Descriptor instead.
 func (RangeScale) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{15}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{16}
 }
 
 type RangeFormat int32
@@ -944,11 +999,11 @@ func (x RangeFormat) String() string {
 }
 
 func (RangeFormat) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[16].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[17].Descriptor()
 }
 
 func (RangeFormat) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[16]
+	return &file_amp_std_amp_std_proto_enumTypes[17]
 }
 
 func (x RangeFormat) Number() protoreflect.EnumNumber {
@@ -957,7 +1012,7 @@ func (x RangeFormat) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RangeFormat.Descriptor instead.
 func (RangeFormat) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{16}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{17}
 }
 
 // Switch is a boolean setting: 0 is unset, so "no entry" and "off" differ.
@@ -994,11 +1049,11 @@ func (x Switch) String() string {
 }
 
 func (Switch) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[17].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[18].Descriptor()
 }
 
 func (Switch) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[17]
+	return &file_amp_std_amp_std_proto_enumTypes[18]
 }
 
 func (x Switch) Number() protoreflect.EnumNumber {
@@ -1007,7 +1062,7 @@ func (x Switch) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Switch.Descriptor instead.
 func (Switch) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{17}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{18}
 }
 
 // ControlKind names a control's interaction under the four verbs and the one
@@ -1060,11 +1115,11 @@ func (x ControlKind) String() string {
 }
 
 func (ControlKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[18].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[19].Descriptor()
 }
 
 func (ControlKind) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[18]
+	return &file_amp_std_amp_std_proto_enumTypes[19]
 }
 
 func (x ControlKind) Number() protoreflect.EnumNumber {
@@ -1073,7 +1128,7 @@ func (x ControlKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ControlKind.Descriptor instead.
 func (ControlKind) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{18}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{19}
 }
 
 // TextLines is a Text control's line shape.
@@ -1107,11 +1162,11 @@ func (x TextLines) String() string {
 }
 
 func (TextLines) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[19].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[20].Descriptor()
 }
 
 func (TextLines) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[19]
+	return &file_amp_std_amp_std_proto_enumTypes[20]
 }
 
 func (x TextLines) Number() protoreflect.EnumNumber {
@@ -1120,7 +1175,7 @@ func (x TextLines) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TextLines.Descriptor instead.
 func (TextLines) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{19}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{20}
 }
 
 // SettingLayer names where a setting's value may live, nearest first.
@@ -1172,11 +1227,11 @@ func (x SettingLayer) String() string {
 }
 
 func (SettingLayer) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[20].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[21].Descriptor()
 }
 
 func (SettingLayer) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[20]
+	return &file_amp_std_amp_std_proto_enumTypes[21]
 }
 
 func (x SettingLayer) Number() protoreflect.EnumNumber {
@@ -1185,7 +1240,7 @@ func (x SettingLayer) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SettingLayer.Descriptor instead.
 func (SettingLayer) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{20}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{21}
 }
 
 // BodyEncoding is how an HTTP request body is encoded.
@@ -1219,11 +1274,11 @@ func (x BodyEncoding) String() string {
 }
 
 func (BodyEncoding) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[21].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[22].Descriptor()
 }
 
 func (BodyEncoding) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[21]
+	return &file_amp_std_amp_std_proto_enumTypes[22]
 }
 
 func (x BodyEncoding) Number() protoreflect.EnumNumber {
@@ -1232,7 +1287,7 @@ func (x BodyEncoding) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BodyEncoding.Descriptor instead.
 func (BodyEncoding) EnumDescriptor() ([]byte, []int) {
-	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{21}
+	return file_amp_std_amp_std_proto_rawDescGZIP(), []int{22}
 }
 
 type GeoPath_RenderType int32
@@ -1268,11 +1323,11 @@ func (x GeoPath_RenderType) String() string {
 }
 
 func (GeoPath_RenderType) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_std_amp_std_proto_enumTypes[22].Descriptor()
+	return file_amp_std_amp_std_proto_enumTypes[23].Descriptor()
 }
 
 func (GeoPath_RenderType) Type() protoreflect.EnumType {
-	return &file_amp_std_amp_std_proto_enumTypes[22]
+	return &file_amp_std_amp_std_proto_enumTypes[23]
 }
 
 func (x GeoPath_RenderType) Number() protoreflect.EnumNumber {
@@ -3835,12 +3890,12 @@ func (x *TileServer) GetElevationEncoding() string {
 // A zero field is the "unset" sentinel; resolution happens at point of use
 // (each field states its rule), never in a field initializer.
 type DeviceVars struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	UIScale   float32                `protobuf:"fixed32,1,opt,name=UIScale,proto3" json:"UIScale,omitempty"` // item size scale; 0 → derived from display DPI
-	TargetFPS int32                  `protobuf:"varint,2,opt,name=TargetFPS,proto3" json:"TargetFPS,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	UIScale float32                `protobuf:"fixed32,1,opt,name=UIScale,proto3" json:"UIScale,omitempty"` // item size scale; 0 → derived from display DPI
 	// output latency: how long this device's output route and speaker take
 	// past FMOD's mixer; the vis delay is the mixer's measured lead plus this
-	AudioLatencyMS int32 `protobuf:"varint,3,opt,name=AudioLatencyMS,proto3" json:"AudioLatencyMS,omitempty"`
+	AudioLatencyMS int32   `protobuf:"varint,3,opt,name=AudioLatencyMS,proto3" json:"AudioLatencyMS,omitempty"`
+	Eco            EcoMode `protobuf:"varint,4,opt,name=Eco,proto3,enum=std.EcoMode" json:"Eco,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -3882,18 +3937,18 @@ func (x *DeviceVars) GetUIScale() float32 {
 	return 0
 }
 
-func (x *DeviceVars) GetTargetFPS() int32 {
-	if x != nil {
-		return x.TargetFPS
-	}
-	return 0
-}
-
 func (x *DeviceVars) GetAudioLatencyMS() int32 {
 	if x != nil {
 		return x.AudioLatencyMS
 	}
 	return 0
+}
+
+func (x *DeviceVars) GetEco() EcoMode {
+	if x != nil {
+		return x.Eco
+	}
+	return EcoMode_EcoMode_Unset
 }
 
 // MemberVars is the member-class client vars group — presentation preferences
@@ -4137,13 +4192,13 @@ func (x *ControlChoice) GetGlyphURI() string {
 // A ValueID names the setting itself, the same in every layer; each store
 // binds it to its own address (a field whose (Control) option states it, a
 // channel property, a document path).  It is a tag expression of dot
-// segments ("frame.target.fps", "camera.controls.panSpeed"), compared in its
+// segments ("vis.duration.secs", "camera.controls.panSpeed"), compared in its
 // canonic form (AOM ZO-design-conventions.md §4.8).
 //
 // ControlSpec is one control's definition: a cell, or with Children a submenu.
 type ControlSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ValueID       string                 `protobuf:"bytes,1,opt,name=ValueID,proto3" json:"ValueID,omitempty"`   // the setting this control shows and edits, e.g. "frame.target.fps"
+	ValueID       string                 `protobuf:"bytes,1,opt,name=ValueID,proto3" json:"ValueID,omitempty"`   // the setting this control shows and edits, e.g. "audio.latency"
 	ActionID      string                 `protobuf:"bytes,2,opt,name=ActionID,proto3" json:"ActionID,omitempty"` // the act Enter performs: an Action's handler, a Menu's or List's push
 	Labels        *Labels                `protobuf:"bytes,3,opt,name=Labels,proto3" json:"Labels,omitempty"`
 	GlyphURI      string                 `protobuf:"bytes,4,opt,name=GlyphURI,proto3" json:"GlyphURI,omitempty"` // a theme slot ("sys/settings") or an asset URI
@@ -4759,24 +4814,24 @@ const file_amp_std_amp_std_proto_rawDesc = "" +
 	"TileSizePx\x12$\n" +
 	"\rMinIntervalMs\x18\x17 \x01(\x05R\rMinIntervalMs\x12 \n" +
 	"\vContentType\x18\x1e \x01(\tR\vContentType\x12,\n" +
-	"\x11ElevationEncoding\x18\x1f \x01(\tR\x11ElevationEncoding\"\xf5\x02\n" +
+	"\x11ElevationEncoding\x18\x1f \x01(\tR\x11ElevationEncoding\"\xca\x02\n" +
 	"\n" +
 	"DeviceVars\x12\x18\n" +
-	"\aUIScale\x18\x01 \x01(\x02R\aUIScale\x12\xd1\x01\n" +
-	"\tTargetFPS\x18\x02 \x01(\x05B\xb2\x01\x8a\xb5\x18\xad\x01\n" +
-	"\x10frame.target.fps\x1a\x13\n" +
-	"\x11Target Frame Rate(\x042\x1d\t\x00\x00\x00\x00\x00\x00.@\x11\x00\x00\x00\x00\x00\x00N@\x19\x00\x00\x00\x00\x00\x00\xf0?0\x17:\v\b\x03\x19\x00\x00\x00\x00\x00\x00N@R\x13\n" +
-	"\x04\n" +
-	"\x0215\x12\v\b\x03\x19\x00\x00\x00\x00\x00\x00.@R\x13\n" +
-	"\x04\n" +
-	"\x0220\x12\v\b\x03\x19\x00\x00\x00\x00\x00\x004@R\x13\n" +
-	"\x04\n" +
-	"\x0230\x12\v\b\x03\x19\x00\x00\x00\x00\x00\x00>@R\x13\n" +
-	"\x04\n" +
-	"\x0260\x12\v\b\x03\x19\x00\x00\x00\x00\x00\x00N@Z\x02\x01\x02R\tTargetFPS\x12y\n" +
+	"\aUIScale\x18\x01 \x01(\x02R\aUIScale\x12y\n" +
 	"\x0eAudioLatencyMS\x18\x03 \x01(\x05BQ\x8a\xb5\x18M\n" +
 	"\raudio.latency\x1a\r\n" +
-	"\vA/V Latency2\x1d\t\x00\x00\x00\x00\x00\x00\x14@\x11\x00\x00\x00\x00\x00@\x7f@\x19\x00\x00\x00\x00\x00\x00\x14@0\x15:\v\b\x03\x19\x00\x00\x00\x00\x00\x00N@Z\x01\x02R\x0eAudioLatencyMS\"\x82\x03\n" +
+	"\vA/V Latency2\x1d\t\x00\x00\x00\x00\x00\x00\x14@\x11\x00\x00\x00\x00\x00@\x7f@\x19\x00\x00\x00\x00\x00\x00\x14@0\x15:\v\b\x03\x19\x00\x00\x00\x00\x00\x00N@Z\x01\x02R\x0eAudioLatencyMS\x12\xa6\x01\n" +
+	"\x03Eco\x18\x04 \x01(\x0e2\f.std.EcoModeB\x85\x01\x8a\xb5\x18\x80\x01\n" +
+	"\tpower.eco\x1a\n" +
+	"\n" +
+	"\bEco Mode(\x04:\x10\b\x04\x12\fEcoMode_AutoR\x1c\n" +
+	"\a\n" +
+	"\x05Never\x12\x11\b\x04\x12\rEcoMode_NeverR\x1a\n" +
+	"\x06\n" +
+	"\x04Auto\x12\x10\b\x04\x12\fEcoMode_AutoR\x16\n" +
+	"\x04\n" +
+	"\x02On\x12\x0e\b\x04\x12\n" +
+	"EcoMode_OnZ\x01\x02R\x03Eco\"\x82\x03\n" +
 	"\n" +
 	"MemberVars\x12*\n" +
 	"\x10DefaultSkyboxURI\x18\x01 \x01(\tR\x10DefaultSkyboxURI\x127\n" +
@@ -4937,7 +4992,13 @@ const file_amp_std_amp_std_proto_rawDesc = "" +
 	"\x11ReticleStyleUnset\x10\x00\x12\x0f\n" +
 	"\vReticleLine\x10\x01\x12\x17\n" +
 	"\x13ReticleAngleBracket\x10\x02\x12\x17\n" +
-	"\x13ReticleSideBrackets\x10\x03*\xab\x01\n" +
+	"\x13ReticleSideBrackets\x10\x03*Q\n" +
+	"\aEcoMode\x12\x11\n" +
+	"\rEcoMode_Unset\x10\x00\x12\x10\n" +
+	"\fEcoMode_Auto\x10\x01\x12\x0e\n" +
+	"\n" +
+	"EcoMode_On\x10\x02\x12\x11\n" +
+	"\rEcoMode_Never\x10\x03*\xab\x01\n" +
 	"\vFieldAccess\x12\x18\n" +
 	"\x14FieldAccess_Editable\x10\x00\x12\x19\n" +
 	"\x15FieldAccess_Immutable\x10\x01\x12\x19\n" +
@@ -4995,7 +5056,7 @@ func file_amp_std_amp_std_proto_rawDescGZIP() []byte {
 	return file_amp_std_amp_std_proto_rawDescData
 }
 
-var file_amp_std_amp_std_proto_enumTypes = make([]protoimpl.EnumInfo, 23)
+var file_amp_std_amp_std_proto_enumTypes = make([]protoimpl.EnumInfo, 24)
 var file_amp_std_amp_std_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_amp_std_amp_std_proto_goTypes = []any{
 	(TRS_Flags)(0),                    // 0: std.TRS_Flags
@@ -5012,123 +5073,125 @@ var file_amp_std_amp_std_proto_goTypes = []any{
 	(TileServerScheme)(0),             // 11: std.TileServerScheme
 	(TileServerAuth)(0),               // 12: std.TileServerAuth
 	(ReticleStyleID)(0),               // 13: std.ReticleStyleID
-	(FieldAccess)(0),                  // 14: std.FieldAccess
-	(RangeScale)(0),                   // 15: std.RangeScale
-	(RangeFormat)(0),                  // 16: std.RangeFormat
-	(Switch)(0),                       // 17: std.Switch
-	(ControlKind)(0),                  // 18: std.ControlKind
-	(TextLines)(0),                    // 19: std.TextLines
-	(SettingLayer)(0),                 // 20: std.SettingLayer
-	(BodyEncoding)(0),                 // 21: std.BodyEncoding
-	(GeoPath_RenderType)(0),           // 22: std.GeoPath.RenderType
-	(*TRS)(nil),                       // 23: std.TRS
-	(*Matrix4X4)(nil),                 // 24: std.Matrix4x4
-	(*CameraState)(nil),               // 25: std.CameraState
-	(*CameraOptions)(nil),             // 26: std.CameraOptions
-	(*FileInfo)(nil),                  // 27: std.FileInfo
-	(*JsonValue)(nil),                 // 28: std.JsonValue
-	(*Report)(nil),                    // 29: std.Report
-	(*Labels)(nil),                    // 30: std.Labels
-	(*ModuleRef)(nil),                 // 31: std.ModuleRef
-	(*Rect)(nil),                      // 32: std.Rect
-	(*GeoPath)(nil),                   // 33: std.GeoPath
-	(*MediaInfo)(nil),                 // 34: std.MediaInfo
-	(*MediaTags)(nil),                 // 35: std.MediaTags
-	(*MediaTag)(nil),                  // 36: std.MediaTag
-	(*MediaEntry)(nil),                // 37: std.MediaEntry
-	(*MediaRank)(nil),                 // 38: std.MediaRank
-	(*Segment)(nil),                   // 39: std.Segment
-	(*Arg)(nil),                       // 40: std.Arg
-	(*VisPreset)(nil),                 // 41: std.VisPreset
-	(*TileBand)(nil),                  // 42: std.TileBand
-	(*TileMeshSpec)(nil),              // 43: std.TileMeshSpec
-	(*SkinSpec)(nil),                  // 44: std.SkinSpec
-	(*AtmosphereEffect)(nil),          // 45: std.AtmosphereEffect
-	(*AtmosphereSpec)(nil),            // 46: std.AtmosphereSpec
-	(*TileServer)(nil),                // 47: std.TileServer
-	(*DeviceVars)(nil),                // 48: std.DeviceVars
-	(*MemberVars)(nil),                // 49: std.MemberVars
-	(*FieldRange)(nil),                // 50: std.FieldRange
-	(*ControlChoice)(nil),             // 51: std.ControlChoice
-	(*ControlSpec)(nil),               // 52: std.ControlSpec
-	(*LoginForm)(nil),                 // 53: std.LoginForm
-	(*Credentials)(nil),               // 54: std.Credentials
-	(*amp.Tag)(nil),                   // 55: amp.Tag
-	(*amp.Tags)(nil),                  // 56: amp.Tags
-	(amp.Units)(0),                    // 57: amp.Units
-	(*amp.BlobRef)(nil),               // 58: amp.BlobRef
-	(*descriptorpb.FieldOptions)(nil), // 59: google.protobuf.FieldOptions
+	(EcoMode)(0),                      // 14: std.EcoMode
+	(FieldAccess)(0),                  // 15: std.FieldAccess
+	(RangeScale)(0),                   // 16: std.RangeScale
+	(RangeFormat)(0),                  // 17: std.RangeFormat
+	(Switch)(0),                       // 18: std.Switch
+	(ControlKind)(0),                  // 19: std.ControlKind
+	(TextLines)(0),                    // 20: std.TextLines
+	(SettingLayer)(0),                 // 21: std.SettingLayer
+	(BodyEncoding)(0),                 // 22: std.BodyEncoding
+	(GeoPath_RenderType)(0),           // 23: std.GeoPath.RenderType
+	(*TRS)(nil),                       // 24: std.TRS
+	(*Matrix4X4)(nil),                 // 25: std.Matrix4x4
+	(*CameraState)(nil),               // 26: std.CameraState
+	(*CameraOptions)(nil),             // 27: std.CameraOptions
+	(*FileInfo)(nil),                  // 28: std.FileInfo
+	(*JsonValue)(nil),                 // 29: std.JsonValue
+	(*Report)(nil),                    // 30: std.Report
+	(*Labels)(nil),                    // 31: std.Labels
+	(*ModuleRef)(nil),                 // 32: std.ModuleRef
+	(*Rect)(nil),                      // 33: std.Rect
+	(*GeoPath)(nil),                   // 34: std.GeoPath
+	(*MediaInfo)(nil),                 // 35: std.MediaInfo
+	(*MediaTags)(nil),                 // 36: std.MediaTags
+	(*MediaTag)(nil),                  // 37: std.MediaTag
+	(*MediaEntry)(nil),                // 38: std.MediaEntry
+	(*MediaRank)(nil),                 // 39: std.MediaRank
+	(*Segment)(nil),                   // 40: std.Segment
+	(*Arg)(nil),                       // 41: std.Arg
+	(*VisPreset)(nil),                 // 42: std.VisPreset
+	(*TileBand)(nil),                  // 43: std.TileBand
+	(*TileMeshSpec)(nil),              // 44: std.TileMeshSpec
+	(*SkinSpec)(nil),                  // 45: std.SkinSpec
+	(*AtmosphereEffect)(nil),          // 46: std.AtmosphereEffect
+	(*AtmosphereSpec)(nil),            // 47: std.AtmosphereSpec
+	(*TileServer)(nil),                // 48: std.TileServer
+	(*DeviceVars)(nil),                // 49: std.DeviceVars
+	(*MemberVars)(nil),                // 50: std.MemberVars
+	(*FieldRange)(nil),                // 51: std.FieldRange
+	(*ControlChoice)(nil),             // 52: std.ControlChoice
+	(*ControlSpec)(nil),               // 53: std.ControlSpec
+	(*LoginForm)(nil),                 // 54: std.LoginForm
+	(*Credentials)(nil),               // 55: std.Credentials
+	(*amp.Tag)(nil),                   // 56: amp.Tag
+	(*amp.Tags)(nil),                  // 57: amp.Tags
+	(amp.Units)(0),                    // 58: amp.Units
+	(*amp.BlobRef)(nil),               // 59: amp.BlobRef
+	(*descriptorpb.FieldOptions)(nil), // 60: google.protobuf.FieldOptions
 }
 var file_amp_std_amp_std_proto_depIdxs = []int32{
 	0,  // 0: std.TRS.Flags:type_name -> std.TRS_Flags
-	23, // 1: std.CameraState.Placement:type_name -> std.TRS
+	24, // 1: std.CameraState.Placement:type_name -> std.TRS
 	1,  // 2: std.CameraState.ModeID:type_name -> std.CameraModeID
 	2,  // 3: std.JsonValue.Kind:type_name -> std.ValueKind
-	28, // 4: std.JsonValue.Array:type_name -> std.JsonValue
-	55, // 5: std.Report.Title:type_name -> amp.Tag
-	55, // 6: std.Report.Caption:type_name -> amp.Tag
-	55, // 7: std.Report.Errors:type_name -> amp.Tag
-	55, // 8: std.Report.Warnings:type_name -> amp.Tag
-	55, // 9: std.Report.Messages:type_name -> amp.Tag
-	55, // 10: std.Report.Debug:type_name -> amp.Tag
-	55, // 11: std.ModuleRef.Module:type_name -> amp.Tag
-	30, // 12: std.ModuleRef.Labels:type_name -> std.Labels
-	56, // 13: std.ModuleRef.Tags:type_name -> amp.Tags
+	29, // 4: std.JsonValue.Array:type_name -> std.JsonValue
+	56, // 5: std.Report.Title:type_name -> amp.Tag
+	56, // 6: std.Report.Caption:type_name -> amp.Tag
+	56, // 7: std.Report.Errors:type_name -> amp.Tag
+	56, // 8: std.Report.Warnings:type_name -> amp.Tag
+	56, // 9: std.Report.Messages:type_name -> amp.Tag
+	56, // 10: std.Report.Debug:type_name -> amp.Tag
+	56, // 11: std.ModuleRef.Module:type_name -> amp.Tag
+	31, // 12: std.ModuleRef.Labels:type_name -> std.Labels
+	57, // 13: std.ModuleRef.Tags:type_name -> amp.Tags
 	3,  // 14: std.Rect.Format:type_name -> std.PointFormat
-	22, // 15: std.GeoPath.Type:type_name -> std.GeoPath.RenderType
+	23, // 15: std.GeoPath.Type:type_name -> std.GeoPath.RenderType
 	3,  // 16: std.GeoPath.Format:type_name -> std.PointFormat
 	4,  // 17: std.MediaInfo.Flags:type_name -> std.MediaFlags
-	55, // 18: std.MediaInfo.Tag:type_name -> amp.Tag
-	36, // 19: std.MediaTags.Extra:type_name -> std.MediaTag
-	57, // 20: std.MediaTag.Units:type_name -> amp.Units
-	55, // 21: std.MediaEntry.Ref:type_name -> amp.Tag
-	30, // 22: std.MediaEntry.Labels:type_name -> std.Labels
-	34, // 23: std.MediaEntry.Info:type_name -> std.MediaInfo
-	56, // 24: std.MediaEntry.Cover:type_name -> amp.Tags
-	57, // 25: std.Segment.Units:type_name -> amp.Units
-	58, // 26: std.Segment.Blob:type_name -> amp.BlobRef
-	28, // 27: std.Arg.Value:type_name -> std.JsonValue
-	55, // 28: std.VisPreset.Title:type_name -> amp.Tag
-	55, // 29: std.VisPreset.Collection:type_name -> amp.Tag
-	55, // 30: std.VisPreset.Credits:type_name -> amp.Tag
+	56, // 18: std.MediaInfo.Tag:type_name -> amp.Tag
+	37, // 19: std.MediaTags.Extra:type_name -> std.MediaTag
+	58, // 20: std.MediaTag.Units:type_name -> amp.Units
+	56, // 21: std.MediaEntry.Ref:type_name -> amp.Tag
+	31, // 22: std.MediaEntry.Labels:type_name -> std.Labels
+	35, // 23: std.MediaEntry.Info:type_name -> std.MediaInfo
+	57, // 24: std.MediaEntry.Cover:type_name -> amp.Tags
+	58, // 25: std.Segment.Units:type_name -> amp.Units
+	59, // 26: std.Segment.Blob:type_name -> amp.BlobRef
+	29, // 27: std.Arg.Value:type_name -> std.JsonValue
+	56, // 28: std.VisPreset.Title:type_name -> amp.Tag
+	56, // 29: std.VisPreset.Collection:type_name -> amp.Tag
+	56, // 30: std.VisPreset.Credits:type_name -> amp.Tag
 	5,  // 31: std.VisPreset.ColormapFlags:type_name -> std.ColormapFlags
 	6,  // 32: std.VisPreset.SensorFlags:type_name -> std.SensorFlags
 	7,  // 33: std.VisPreset.AudioFlags:type_name -> std.AudioFlags
-	40, // 34: std.VisPreset.Args:type_name -> std.Arg
+	41, // 34: std.VisPreset.Args:type_name -> std.Arg
 	8,  // 35: std.TileBand.YEase:type_name -> std.TileEase
-	42, // 36: std.TileMeshSpec.Bands:type_name -> std.TileBand
-	43, // 37: std.SkinSpec.TileMesh:type_name -> std.TileMeshSpec
-	41, // 38: std.SkinSpec.Layers:type_name -> std.VisPreset
-	45, // 39: std.AtmosphereSpec.Effects:type_name -> std.AtmosphereEffect
+	43, // 36: std.TileMeshSpec.Bands:type_name -> std.TileBand
+	44, // 37: std.SkinSpec.TileMesh:type_name -> std.TileMeshSpec
+	42, // 38: std.SkinSpec.Layers:type_name -> std.VisPreset
+	46, // 39: std.AtmosphereSpec.Effects:type_name -> std.AtmosphereEffect
 	9,  // 40: std.TileServer.Kind:type_name -> std.TileServerKind
 	10, // 41: std.TileServer.Projection:type_name -> std.TileProjection
 	11, // 42: std.TileServer.Scheme:type_name -> std.TileServerScheme
 	12, // 43: std.TileServer.AuthMethod:type_name -> std.TileServerAuth
-	13, // 44: std.MemberVars.ReticleStyle:type_name -> std.ReticleStyleID
-	15, // 45: std.FieldRange.Scale:type_name -> std.RangeScale
-	16, // 46: std.FieldRange.Format:type_name -> std.RangeFormat
-	57, // 47: std.FieldRange.Units:type_name -> amp.Units
-	30, // 48: std.ControlChoice.Labels:type_name -> std.Labels
-	28, // 49: std.ControlChoice.Value:type_name -> std.JsonValue
-	30, // 50: std.ControlSpec.Labels:type_name -> std.Labels
-	18, // 51: std.ControlSpec.Kind:type_name -> std.ControlKind
-	50, // 52: std.ControlSpec.Range:type_name -> std.FieldRange
-	28, // 53: std.ControlSpec.Default:type_name -> std.JsonValue
-	14, // 54: std.ControlSpec.Access:type_name -> std.FieldAccess
-	51, // 55: std.ControlSpec.Choices:type_name -> std.ControlChoice
-	20, // 56: std.ControlSpec.Layers:type_name -> std.SettingLayer
-	52, // 57: std.ControlSpec.Children:type_name -> std.ControlSpec
-	52, // 58: std.ControlSpec.Template:type_name -> std.ControlSpec
-	19, // 59: std.ControlSpec.Lines:type_name -> std.TextLines
-	21, // 60: std.LoginForm.Encoding:type_name -> std.BodyEncoding
-	53, // 61: std.Credentials.Login:type_name -> std.LoginForm
-	59, // 62: std.Control:extendee -> google.protobuf.FieldOptions
-	52, // 63: std.Control:type_name -> std.ControlSpec
-	64, // [64:64] is the sub-list for method output_type
-	64, // [64:64] is the sub-list for method input_type
-	63, // [63:64] is the sub-list for extension type_name
-	62, // [62:63] is the sub-list for extension extendee
-	0,  // [0:62] is the sub-list for field type_name
+	14, // 44: std.DeviceVars.Eco:type_name -> std.EcoMode
+	13, // 45: std.MemberVars.ReticleStyle:type_name -> std.ReticleStyleID
+	16, // 46: std.FieldRange.Scale:type_name -> std.RangeScale
+	17, // 47: std.FieldRange.Format:type_name -> std.RangeFormat
+	58, // 48: std.FieldRange.Units:type_name -> amp.Units
+	31, // 49: std.ControlChoice.Labels:type_name -> std.Labels
+	29, // 50: std.ControlChoice.Value:type_name -> std.JsonValue
+	31, // 51: std.ControlSpec.Labels:type_name -> std.Labels
+	19, // 52: std.ControlSpec.Kind:type_name -> std.ControlKind
+	51, // 53: std.ControlSpec.Range:type_name -> std.FieldRange
+	29, // 54: std.ControlSpec.Default:type_name -> std.JsonValue
+	15, // 55: std.ControlSpec.Access:type_name -> std.FieldAccess
+	52, // 56: std.ControlSpec.Choices:type_name -> std.ControlChoice
+	21, // 57: std.ControlSpec.Layers:type_name -> std.SettingLayer
+	53, // 58: std.ControlSpec.Children:type_name -> std.ControlSpec
+	53, // 59: std.ControlSpec.Template:type_name -> std.ControlSpec
+	20, // 60: std.ControlSpec.Lines:type_name -> std.TextLines
+	22, // 61: std.LoginForm.Encoding:type_name -> std.BodyEncoding
+	54, // 62: std.Credentials.Login:type_name -> std.LoginForm
+	60, // 63: std.Control:extendee -> google.protobuf.FieldOptions
+	53, // 64: std.Control:type_name -> std.ControlSpec
+	65, // [65:65] is the sub-list for method output_type
+	65, // [65:65] is the sub-list for method input_type
+	64, // [64:65] is the sub-list for extension type_name
+	63, // [63:64] is the sub-list for extension extendee
+	0,  // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_amp_std_amp_std_proto_init() }
@@ -5141,7 +5204,7 @@ func file_amp_std_amp_std_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_amp_std_amp_std_proto_rawDesc), len(file_amp_std_amp_std_proto_rawDesc)),
-			NumEnums:      23,
+			NumEnums:      24,
 			NumMessages:   32,
 			NumExtensions: 1,
 			NumServices:   0,

@@ -609,6 +609,16 @@ enum ReticleStyleID {
     ReticleSideBrackets = 3;
 }
 
+// EcoMode is the device's power-saving override for the frame regulator:
+// Never draws at full rate always; Auto saves power while the OS power saver
+// is on or the device runs hot; On always saves power.  0 → (Control).Default.
+enum EcoMode {
+    EcoMode_Unset = 0;
+    EcoMode_Auto  = 1;
+    EcoMode_On    = 2;
+    EcoMode_Never = 3;
+}
+
 // DeviceVars is the device-class client vars group — settings tied to one
 // device's display, audio output and performance envelope.  Stored as one
 // item on the member's device node in the home planet (std.Attr.HomeDeviceVars).
@@ -616,20 +626,8 @@ enum ReticleStyleID {
 // (each field states its rule), never in a field initializer.
 message DeviceVars {
     float UIScale   = 1; // item size scale; 0 → derived from display DPI
-    int32 TargetFPS = 2 [(Control) = {   // target frame rate, one of the Choices (the frame regulator's steps at 60 Hz); 0 → (Control).Default
-        ValueID: "frame.target.fps"
-        Labels:  {Title: "Target Frame Rate"}
-        Kind:    ControlKind_Choice
-        Range:   {Min: 15 Max: 60 Step: 1 Units: FramesPerSecond}
-        Default: {Kind: Number Number: 60}
-        Choices: [
-            {Labels: {Title: "15"} Value: {Kind: Number Number: 15}},
-            {Labels: {Title: "20"} Value: {Kind: Number Number: 20}},
-            {Labels: {Title: "30"} Value: {Kind: Number Number: 30}},
-            {Labels: {Title: "60"} Value: {Kind: Number Number: 60}}
-        ]
-        Layers:  [SettingLayer_Channel, SettingLayer_Device]
-    }];
+    // field 2 (TargetFPS) is retired; never reuse its number
+
     // output latency: how long this device's output route and speaker take
     // past FMOD's mixer; the vis delay is the mixer's measured lead plus this
     int32 AudioLatencyMS = 3 [(Control) = {   // ms; 0 → (Control).Default
@@ -637,6 +635,18 @@ message DeviceVars {
         Labels:  {Title: "A/V Latency"}
         Range:   {Min: 5 Max: 500 Step: 5 Units: Milliseconds}
         Default: {Kind: Number Number: 60}
+        Layers:  [SettingLayer_Device]
+    }];
+    EcoMode Eco = 4 [(Control) = {   // 0 → (Control).Default (ZO-design-conventions.md §2.10)
+        ValueID: "power.eco"
+        Labels:  {Title: "Eco Mode"}
+        Kind:    ControlKind_Choice
+        Default: {Kind: String String: "EcoMode_Auto"}
+        Choices: [
+            {Labels: {Title: "Never"} Value: {Kind: String String: "EcoMode_Never"}},
+            {Labels: {Title: "Auto"}  Value: {Kind: String String: "EcoMode_Auto"}},
+            {Labels: {Title: "On"}    Value: {Kind: String String: "EcoMode_On"}}
+        ]
         Layers:  [SettingLayer_Device]
     }];
 }
@@ -760,12 +770,12 @@ message ControlChoice {
 // A ValueID names the setting itself, the same in every layer; each store
 // binds it to its own address (a field whose (Control) option states it, a
 // channel property, a document path).  It is a tag expression of dot
-// segments ("frame.target.fps", "camera.controls.panSpeed"), compared in its
+// segments ("vis.duration.secs", "camera.controls.panSpeed"), compared in its
 // canonic form (AOM ZO-design-conventions.md §4.8).
 //
 // ControlSpec is one control's definition: a cell, or with Children a submenu.
 message ControlSpec {
-    string                 ValueID    = 1;  // the setting this control shows and edits, e.g. "frame.target.fps"
+    string                 ValueID    = 1;  // the setting this control shows and edits, e.g. "audio.latency"
     string                 ActionID   = 2;  // the act Enter performs: an Action's handler, a Menu's or List's push
     Labels                 Labels     = 3;
     string                 GlyphURI   = 4;  // a theme slot ("sys/settings") or an asset URI
