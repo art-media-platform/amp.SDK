@@ -12,12 +12,14 @@ import (
 	"github.com/art-media-platform/amp.SDK/stdlib/tag"
 )
 
-// TestImportKey_NewestWinsTypeResolution pins the resolution rule the
-// governance re-key follow rides (SD-member-rekey §5): importing a SECOND
-// pub-only signing key under the same keyring makes it the record a type-only
-// KeyRef (no PubKey prefix) resolves — the newest TimeID wins — while the
-// retired record remains fetchable by explicit prefix.  VerifyChallenge
-// fetches by type-only ref, so the follow's import IS the custody flip.
+// TestImportKey_NewestWinsTypeResolution pins the Enclave's resolution rule:
+// importing a SECOND pub-only signing key under the same keyring makes it the
+// record a type-only KeyRef (no PubKey prefix) resolves — the newest TimeID
+// wins — while the earlier record remains fetchable by explicit prefix.  No
+// login path adds a second signing record (the held key stands,
+// SD-member-rekey §5); app.invite's key mint into the login member's keyring
+// resolves by this rule, which is why refuseOffNodeIdentity refuses that mint
+// for a member the node holds pub-only.
 func TestImportKey_NewestWinsTypeResolution(t *testing.T) {
 	ctx := context.Background()
 	store := safe.NewLocalTomeStore(filepath.Join(t.TempDir(), "follow.tome"))

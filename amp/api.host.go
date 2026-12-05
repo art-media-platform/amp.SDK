@@ -396,10 +396,11 @@ type KeyAdmission struct {
 
 	// GovernanceKey is the signing key an admitted MemberEpoch currently
 	// records for the member on the login planet (zero when none resolves).
-	// The member's pub-only Enclave record FOLLOWS it: after a quorum re-key
-	// the adopt path overwrites a stale pub-only key with the declared key the
-	// governance record now names — governance-recorded keys outrank
-	// TOFU-recorded ones, fail-closed (AOM SD-member-rekey.md §5).
+	// The host's challenge verify grounds a pub-only Enclave record against
+	// it: a pub-only login whose recorded key is not this key is refused,
+	// fail-closed.  The Enclave record never moves to it: a signing key the
+	// node holds for a member stands until the node's operator removes it
+	// (AOM SD-member-rekey.md §5).
 	GovernanceKey safe.PubKey
 }
 
