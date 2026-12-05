@@ -165,23 +165,23 @@ func BlobWireAddress(position int64, chunkSizeLog2 uint32) (chunkIndex, offsetIn
 // BlobPullSpan resolves a {ChunkBegin, ChunkCount} pull against a blob of
 // blobLen stored bytes: the span's start offset and byte length on the
 // meta's index space (AOM SD-planet-storage.md §13.10; ChunkCount 0 = through end-of-blob).
-// ok=false ⇒ a malformed exponent or a span outside the blob (chunk indexes
-// are bounded by BlobLenMax so the shift can never overflow).
+// ok=false ⇒ a malformed exponent, a negative blobLen, or a start outside the
+// blob.  ChunkBegin is bounded by BlobLenMax, so its shift cannot overflow;
+// ChunkCount is peer-supplied and unbounded, so it is compared against the
+// span's chunk count before any shift: a count past the end clips at the end.
 func BlobPullSpan(blobLen int64, chunkSizeLog2 uint32, chunkBegin, chunkCount uint64) (startOffset, spanLen int64, ok bool) {
-	if chunkSizeLog2 >= 63 ||
+	if chunkSizeLog2 >= 63 || blobLen < 0 ||
 		(chunkSizeLog2 > 0 && chunkBegin > uint64(BlobLenMax)>>chunkSizeLog2) ||
 		(chunkSizeLog2 == 0 && chunkBegin != 0) {
 		return 0, 0, false
 	}
 	startOffset = BlobChunkOffset(chunkBegin, chunkSizeLog2)
-	if startOffset >= blobLen && blobLen > 0 {
+	if startOffset > blobLen || (startOffset == blobLen && blobLen > 0) {
 		return 0, 0, false
 	}
 	spanLen = blobLen - startOffset
-	if chunkCount > 0 {
-		if requested := int64(chunkCount) << chunkSizeLog2; requested < spanLen {
-			spanLen = requested
-		}
+	if chunkCount > 0 && chunkCount <= uint64(spanLen)>>chunkSizeLog2 {
+		spanLen = int64(chunkCount << chunkSizeLog2)
 	}
 	return startOffset, spanLen, true
 }

@@ -123,6 +123,12 @@ func TestBlobPullSpanGolden(t *testing.T) {
 		{"no meta count caps bytes", 999, 0, 0, 5, 0, 5, true},
 		{"no meta nonzero begin rejects", 999, 0, 1, 0, 0, 0, false},
 		{"zero-length blob", 0, 0, 0, 0, 0, 0, true},
+		{"count shifts into the sign bit clips at end", 10485760, 20, 2, 1 << 43, 2097152, 8388608, true},
+		{"count shifts past 64 bits clips at end", 10485760, 20, 2, 1 << 44, 2097152, 8388608, true},
+		{"count with the top bit set clips at end", 10485760, 20, 2, 1 << 63, 2097152, 8388608, true},
+		{"no meta count with the top bit set clips at end", 999, 0, 0, 1 << 63, 0, 999, true},
+		{"begin past an empty blob rejects", 0, 20, 1, 0, 0, 0, false},
+		{"negative blob length rejects", -1, 20, 0, 0, 0, 0, false},
 	}
 	for _, c := range cases {
 		startOffset, spanLen, ok := BlobPullSpan(c.blobLen, c.log2, c.chunkBegin, c.chunkCount)
