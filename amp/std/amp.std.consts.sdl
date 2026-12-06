@@ -459,6 +459,21 @@ const Vis {
     int64 DefaultTexBandMs       = 2;
 }
 
+// ClientVarKeys — the client vars' code keys.
+// A key is a group's prefix (DevicePrefix: DeviceVars; MemberPrefix: MemberVars), a dot and the field's name, as a
+// client's store addresses a field; every client names a setting by these.  client_var_keys_test.go holds each key to
+// its field.
+const ClientVarKeys {
+    string DevicePrefix   = "device";
+    string MemberPrefix   = "member";
+    string UIScale        = "device.UIScale";
+    string AudioLatency   = "device.AudioLatencyMS";
+    string DefaultSkybox  = "member.DefaultSkyboxURI";
+    string ReticleStyle   = "member.ReticleStyle";
+    string ReticleOverlay = "member.ReticleOverlayURI";
+    string VJDwell        = "member.VJDwellSecs";
+}
+
 // Atmosphere — stock URIs for the four-category (sky / sun / night / fog)
 // atmosphere composition.  AtmosphereEffect.Enabled is the per-category
 // off-switch (std.AtmosphereSpec).
