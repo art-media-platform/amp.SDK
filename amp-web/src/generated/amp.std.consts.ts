@@ -438,6 +438,10 @@ export const Vis = {
     // The history budget (VisShader): the MiB (2^20 B) of presented-size history the vis layers of a session hold at once,
     // 12 B per presented pixel each; a layer whose history would pass it keeps none for its visit.
     DefaultHistoryBudgetMB: 128n,
+    // The house textures (TexCache): the MiB (2^20 B, mips included) the session's generated textures hold at once, and
+    // the GPU time a frame spends drawing them, in the kit's ms (the catalog's msPerMegatexel, timed on the kit's GPU).
+    DefaultTexBudgetMB:     32n,
+    DefaultTexBandMs:       2n,
 } as const;
 
 // ─── Atmosphere — stock URIs for the four-category (sky / sun / night / fog) ───
