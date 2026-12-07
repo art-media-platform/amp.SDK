@@ -594,9 +594,9 @@ const (
 	VisSeedEachLoad         = 0  // a fresh roll at every load (the default)
 	VisSeedPlaylistPosition = -1 // the vis's position in the playlist it plays from: each pass replays the same show; with no playlist (a Mantle), SeedNode
 	VisSeedNode             = -2 // the node's ItemID: the node looks the same on every client and surface
-	// The history budget (VisShader): the MiB (2^20 B) of presented-size history the vis layers of a session hold at once,
-	// 12 B per presented pixel each; a layer whose history would pass it keeps none for its visit.
-	VisDefaultHistoryBudgetMB = 128
+	// The target budget (VisShader): the MiB (2^20 B) of optional render targets the vis layers of a session hold at once; a
+	// layer whose targets would pass it keeps none for its visit.  A history charges 12 B per presented pixel.
+	VisDefaultTargetBudgetMB = 128
 	// The house textures (TexCache): the MiB (2^20 B, mips included) the session's generated textures hold at once, and
 	// the GPU time a frame spends drawing them, in the kit's ms (the catalog's msPerMegatexel, timed on the kit's GPU).
 	VisDefaultTexBudgetMB = 32

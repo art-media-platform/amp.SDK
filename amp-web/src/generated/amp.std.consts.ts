@@ -432,16 +432,16 @@ export const VJ = {
 // what takes it): a positive Seed is a hand seed (each load the same); these
 // sentinels name a source instead, resolved where the layer installs.
 export const Vis = {
-    SeedEachLoad:           0n,  // a fresh roll at every load (the default)
-    SeedPlaylistPosition:   -1n,  // the vis's position in the playlist it plays from: each pass replays the same show; with no playlist (a Mantle), SeedNode
-    SeedNode:               -2n,  // the node's ItemID: the node looks the same on every client and surface
-    // The history budget (VisShader): the MiB (2^20 B) of presented-size history the vis layers of a session hold at once,
-    // 12 B per presented pixel each; a layer whose history would pass it keeps none for its visit.
-    DefaultHistoryBudgetMB: 128n,
+    SeedEachLoad:          0n,  // a fresh roll at every load (the default)
+    SeedPlaylistPosition:  -1n,  // the vis's position in the playlist it plays from: each pass replays the same show; with no playlist (a Mantle), SeedNode
+    SeedNode:              -2n,  // the node's ItemID: the node looks the same on every client and surface
+    // The target budget (VisShader): the MiB (2^20 B) of optional render targets the vis layers of a session hold at once; a
+    // layer whose targets would pass it keeps none for its visit.  A history charges 12 B per presented pixel.
+    DefaultTargetBudgetMB: 128n,
     // The house textures (TexCache): the MiB (2^20 B, mips included) the session's generated textures hold at once, and
     // the GPU time a frame spends drawing them, in the kit's ms (the catalog's msPerMegatexel, timed on the kit's GPU).
-    DefaultTexBudgetMB:     32n,
-    DefaultTexBandMs:       2n,
+    DefaultTexBudgetMB:    32n,
+    DefaultTexBandMs:      2n,
 } as const;
 
 // ─── ClientVarKeys — the client vars' code keys. ────────────────
