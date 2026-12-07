@@ -452,7 +452,7 @@ export const ClientVarKeys = {
     DevicePrefix:   "device",
     MemberPrefix:   "member",
     UIScale:        "device.UIScale",
-    AudioLatency:   "device.AudioLatencyMS",
+    AudioLatency:   "device.AudioLatencyMs",
     DefaultSkybox:  "member.DefaultSkyboxURI",
     ReticleStyle:   "member.ReticleStyle",
     ReticleOverlay: "member.ReticleOverlayURI",

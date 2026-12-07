@@ -611,7 +611,7 @@ const (
 	ClientVarKeysDevicePrefix   = "device"
 	ClientVarKeysMemberPrefix   = "member"
 	ClientVarKeysUIScale        = "device.UIScale"
-	ClientVarKeysAudioLatency   = "device.AudioLatencyMS"
+	ClientVarKeysAudioLatency   = "device.AudioLatencyMs"
 	ClientVarKeysDefaultSkybox  = "member.DefaultSkyboxURI"
 	ClientVarKeysReticleStyle   = "member.ReticleStyle"
 	ClientVarKeysReticleOverlay = "member.ReticleOverlayURI"

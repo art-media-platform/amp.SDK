@@ -467,7 +467,7 @@ const ClientVarKeys {
     string DevicePrefix   = "device";
     string MemberPrefix   = "member";
     string UIScale        = "device.UIScale";
-    string AudioLatency   = "device.AudioLatencyMS";
+    string AudioLatency   = "device.AudioLatencyMs";
     string DefaultSkybox  = "member.DefaultSkyboxURI";
     string ReticleStyle   = "member.ReticleStyle";
     string ReticleOverlay = "member.ReticleOverlayURI";

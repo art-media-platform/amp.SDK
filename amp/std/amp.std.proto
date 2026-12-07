@@ -630,7 +630,7 @@ message DeviceVars {
 
     // output latency: how long this device's output route and speaker take
     // past FMOD's mixer; the vis delay is the mixer's measured lead plus this
-    int32 AudioLatencyMS = 3 [(Control) = {   // ms; 0 → (Control).Default
+    int32 AudioLatencyMs = 3 [(Control) = {   // ms; 0 → (Control).Default
         ValueID: "audio.latency"
         Labels:  {Title: "A/V Latency"}
         Range:   {Min: 5 Max: 500 Step: 5 Units: Milliseconds}

@@ -3894,7 +3894,7 @@ type DeviceVars struct {
 	UIScale float32                `protobuf:"fixed32,1,opt,name=UIScale,proto3" json:"UIScale,omitempty"` // item size scale; 0 → derived from display DPI
 	// output latency: how long this device's output route and speaker take
 	// past FMOD's mixer; the vis delay is the mixer's measured lead plus this
-	AudioLatencyMS int32   `protobuf:"varint,3,opt,name=AudioLatencyMS,proto3" json:"AudioLatencyMS,omitempty"`
+	AudioLatencyMs int32   `protobuf:"varint,3,opt,name=AudioLatencyMs,proto3" json:"AudioLatencyMs,omitempty"`
 	Eco            EcoMode `protobuf:"varint,4,opt,name=Eco,proto3,enum=std.EcoMode" json:"Eco,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -3937,9 +3937,9 @@ func (x *DeviceVars) GetUIScale() float32 {
 	return 0
 }
 
-func (x *DeviceVars) GetAudioLatencyMS() int32 {
+func (x *DeviceVars) GetAudioLatencyMs() int32 {
 	if x != nil {
-		return x.AudioLatencyMS
+		return x.AudioLatencyMs
 	}
 	return 0
 }
@@ -4818,9 +4818,9 @@ const file_amp_std_amp_std_proto_rawDesc = "" +
 	"\n" +
 	"DeviceVars\x12\x18\n" +
 	"\aUIScale\x18\x01 \x01(\x02R\aUIScale\x12y\n" +
-	"\x0eAudioLatencyMS\x18\x03 \x01(\x05BQ\x8a\xb5\x18M\n" +
+	"\x0eAudioLatencyMs\x18\x03 \x01(\x05BQ\x8a\xb5\x18M\n" +
 	"\raudio.latency\x1a\r\n" +
-	"\vA/V Latency2\x1d\t\x00\x00\x00\x00\x00\x00\x14@\x11\x00\x00\x00\x00\x00@\x7f@\x19\x00\x00\x00\x00\x00\x00\x14@0\x15:\v\b\x03\x19\x00\x00\x00\x00\x00\x00N@Z\x01\x02R\x0eAudioLatencyMS\x12\xa6\x01\n" +
+	"\vA/V Latency2\x1d\t\x00\x00\x00\x00\x00\x00\x14@\x11\x00\x00\x00\x00\x00@\x7f@\x19\x00\x00\x00\x00\x00\x00\x14@0\x15:\v\b\x03\x19\x00\x00\x00\x00\x00\x00N@Z\x01\x02R\x0eAudioLatencyMs\x12\xa6\x01\n" +
 	"\x03Eco\x18\x04 \x01(\x0e2\f.std.EcoModeB\x85\x01\x8a\xb5\x18\x80\x01\n" +
 	"\tpower.eco\x1a\n" +
 	"\n" +
