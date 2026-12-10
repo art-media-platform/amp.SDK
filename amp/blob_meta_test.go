@@ -7,6 +7,7 @@ import (
 
 	"github.com/art-media-platform/amp.SDK/amp"
 	"github.com/art-media-platform/amp.SDK/stdlib/safe"
+	"github.com/art-media-platform/amp.SDK/stdlib/status"
 	"github.com/art-media-platform/amp.SDK/stdlib/tag"
 	"google.golang.org/protobuf/proto"
 )
@@ -177,6 +178,52 @@ func TestBlobMeta_ReceiverRejects(t *testing.T) {
 	bare := &amp.BlobRef{}
 	if err := bare.VerifyBlobMeta(meta); err == nil {
 		t.Error("ref with no commitment accepted a meta")
+	}
+}
+
+// The flat form verifies whether Form is omitted or stated: FlatRun is 0, so the canonical bytes do not move.
+func TestBlobMeta_FlatFormVerifies(t *testing.T) {
+	ref, meta := goldenBlobRef(t, goldenBlobBytes())
+	stated := proto.Clone(meta).(*amp.BlobMeta)
+	stated.Form = amp.BlobMetaForm_FlatRun
+	for _, flat := range []*amp.BlobMeta{meta, stated} {
+		if hex.EncodeToString(flat.CanonicalBytes()) != goldenMetaCanonicalHex {
+			t.Errorf("flat meta's canonical bytes drifted from golden")
+		}
+		if err := ref.VerifyBlobMeta(flat); err != nil {
+			t.Errorf("flat golden meta failed verification: %v", err)
+		}
+	}
+}
+
+// A Form the verifier does not implement is refused with its own error, not as a failed commitment.
+func TestBlobMeta_FormRefused(t *testing.T) {
+	ref, meta := goldenBlobRef(t, goldenBlobBytes())
+	for _, form := range []amp.BlobMetaForm{amp.BlobMetaForm_GrainTree, 2} {
+		other := proto.Clone(meta).(*amp.BlobMeta)
+		other.Form = form
+		err := ref.VerifyBlobMeta(other)
+		if err == nil {
+			t.Errorf("Form %d passed flat verification", form)
+		} else if status.GetCode(err) != status.Code_Unsupported {
+			t.Errorf("Form %d refused with %v; want Code_Unsupported", form, err)
+		}
+	}
+}
+
+// A meta differing from a valid flat meta only in Form never passes: its canonical bytes, and so its root, match the
+// ref's commitment, so the Form check alone refuses it.
+func TestBlobMeta_FormOnlyDifferenceNeverPasses(t *testing.T) {
+	ref, meta := goldenBlobRef(t, goldenBlobBytes())
+	for _, form := range []amp.BlobMetaForm{1, 2, 3, 24, 1 << 20, -1, 1<<31 - 1} {
+		other := proto.Clone(meta).(*amp.BlobMeta)
+		other.Form = form
+		if !bytes.Equal(other.CanonicalBytes(), meta.CanonicalBytes()) {
+			t.Fatalf("Form %d changed CanonicalBytes; the check below would not isolate Form", form)
+		}
+		if err := ref.VerifyBlobMeta(other); err == nil {
+			t.Errorf("meta differing only in Form %d passed verification", form)
+		}
 	}
 }
 

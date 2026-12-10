@@ -626,15 +626,19 @@ func (ref *BlobRef) SetBlobMeta(meta *BlobMeta, kitID safe.HashKitID) error {
 }
 
 // VerifyBlobMeta checks a fetched meta against the ref's signed commitment —
-// the receiver-side gate before any chunk is trusted.  Verifies shape (exponent
-// bounds and match, TotalLen against BlobTag.I, entry count against the span
-// arithmetic) and the root commitment.
+// the receiver-side gate before any chunk is trusted.  Refuses a Form other than
+// FlatRun before any hash (CanonicalBytes omits Form, so the root cannot), then
+// verifies shape (exponent bounds and match, TotalLen against BlobTag.I, entry
+// count against the span arithmetic) and the root commitment.
 func (ref *BlobRef) VerifyBlobMeta(meta *BlobMeta) error {
 	if !ref.HasBlobMeta() {
 		return status.Code_BadRequest.Error("amp: VerifyBlobMeta: ref carries no BlobMeta commitment")
 	}
 	if meta == nil {
 		return status.Code_BadRequest.Error("amp: VerifyBlobMeta: nil meta")
+	}
+	if meta.Form != BlobMetaForm_FlatRun {
+		return status.Code_Unsupported.Errorf("amp: VerifyBlobMeta: Form %v not implemented", meta.Form)
 	}
 	if meta.ChunkSizeLog2 != ref.ChunkSizeLog2 {
 		return status.Code_AuthFailed.Errorf("amp: VerifyBlobMeta: ChunkSizeLog2 %d != ref's %d", meta.ChunkSizeLog2, ref.ChunkSizeLog2)
