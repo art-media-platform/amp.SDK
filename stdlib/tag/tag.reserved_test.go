@@ -3,6 +3,7 @@ package tag
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"testing"
 )
 
@@ -10,6 +11,28 @@ import (
 func drawOf(uid UID) []byte {
 	draw := binary.LittleEndian.AppendUint64(nil, uid[0])
 	return binary.LittleEndian.AppendUint64(draw, uid[1])
+}
+
+// TestNewIDIncompleteDraw checks that exhausting the entropy reader cannot mint a UID.
+func TestNewIDIncompleteDraw(t *testing.T) {
+	reserved := drawOf(UID{uploadsFamily << familyShift, 0})
+	for _, sample := range []struct {
+		name string
+		draw []byte
+		want error
+	}{
+		{"empty", nil, io.EOF},
+		{"reserved then short", append(reserved, 1), io.ErrUnexpectedEOF},
+	} {
+		t.Run(sample.name, func(t *testing.T) {
+			defer func() {
+				if got := recover(); got != sample.want {
+					t.Errorf("panic = %v, want %v", got, sample.want)
+				}
+			}()
+			newID(bytes.NewReader(sample.draw))
+		})
+	}
 }
 
 // TestNewID_NeverReserved: a draw that lands in a reserved family is discarded and the next draw is minted,

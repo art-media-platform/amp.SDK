@@ -408,7 +408,7 @@ func init() {
 	gEntropy.Store(binary.LittleEndian.Uint64(seed[:]))
 }
 
-// NewID returns a random UID outside every reserved family (IsReserved).
+// NewID returns a random UID outside every reserved family (IsReserved). It panics if the entropy reader fails.
 func NewID() UID {
 	return newID(rand.Reader)
 }
@@ -417,7 +417,9 @@ func NewID() UID {
 func newID(entropy io.Reader) UID {
 	for {
 		seed := [16]byte{}
-		io.ReadFull(entropy, seed[:])
+		if _, err := io.ReadFull(entropy, seed[:]); err != nil {
+			panic(err)
+		}
 		uid := UID{
 			binary.LittleEndian.Uint64(seed[:8]),
 			binary.LittleEndian.Uint64(seed[8:]),
