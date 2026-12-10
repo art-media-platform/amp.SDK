@@ -3,7 +3,9 @@ package tag_test
 import (
 	"errors"
 	"math/rand/v2"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -209,7 +211,7 @@ func TestNow(t *testing.T) {
 		prevIDs[i] = tag.NowID()
 	}
 
-	// Test for uniqueness and ordering of NowID
+	// Compare each timestamp with the preceding window, allowing for its entropy bits.
 	const sampleCount = 1024
 
 	for i := range sampleCount {
@@ -223,6 +225,28 @@ func TestNow(t *testing.T) {
 		}
 
 		prevIDs[i&63] = now
+	}
+}
+
+// TestNowIDDistinct counts distinct UIDs across concurrent callers.
+func TestNowIDDistinct(t *testing.T) {
+	ids := make([]tag.UID, 1<<20)
+	var workers sync.WaitGroup
+	for batch := range slices.Chunk(ids, len(ids)/2) {
+		workers.Go(func() {
+			for i := range batch {
+				batch[i] = tag.NowID()
+			}
+		})
+	}
+	workers.Wait()
+
+	distinct := make(map[tag.UID]struct{}, len(ids))
+	for _, id := range ids {
+		distinct[id] = struct{}{}
+	}
+	if len(distinct) != len(ids) {
+		t.Fatalf("got %d distinct NowIDs from %d calls", len(distinct), len(ids))
 	}
 }
 

@@ -382,11 +382,8 @@ func UID_FromName(tagsExpr string) UID {
 	return spec.ID
 }
 
-// NowID returns a time-based UID with entropy mixed into its low EntropyBits:
-// statistically unique, and ordered by wall clock in the high bits.  The mix
-// advances gEntropy through a lock-free CAS loop, so concurrent same-tick
-// callers mint distinct UIDs (a losing racer recomputes from the winner's
-// state).
+// NowID returns a time-based UID ordered by wall clock in the high bits.
+// Within a process, 46 of the 50 entropy bits can vary. The low four bits retain their per-process seed value.
 func NowID() UID {
 	uid := UID_FromTime(time.Now())
 
