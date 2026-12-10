@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,7 +21,7 @@ import (
 	"google.golang.org/protobuf/encoding/protowire"
 )
 
-// GOLDEN (mint-once): testdata/blobtree/T0..T10 pin the blob tree address.  Every digest there was computed outside the SDK by Python
+// GOLDEN (mint-once): testdata/blobtree/T0..T11 pin the blob tree address.  Every digest there was computed outside the SDK by Python
 // hashlib over the tree rules, by recursion, and agreed with the SDK build's own computation digest by digest before it was committed.
 // A diff here is a break of every blob address.
 
@@ -61,19 +62,37 @@ func treeHex(t *testing.T, text string) []byte {
 	return raw
 }
 
-func loadTreeVector(t *testing.T, name string) *treeVector {
+// readTreeFields reads a golden file's key-value lines, in file order.
+func readTreeFields(t *testing.T, name string) (fields map[string]string, keys []string, kitID safe.HashKitID) {
 	t.Helper()
 	text, err := os.ReadFile(filepath.Join("testdata", "blobtree", name+".txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	vector := &treeVector{fields: map[string]string{}}
+	fields = map[string]string{}
 	for _, line := range strings.Split(string(text), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		key, value, _ := strings.Cut(line, " ")
-		vector.fields[key] = value
+		fields[key] = value
+		keys = append(keys, key)
+	}
+	kit, err := strconv.Atoi(fields["kit"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fields, keys, safe.HashKitID(kit)
+}
+
+func loadTreeVector(t *testing.T, name string) *treeVector {
+	t.Helper()
+	fields, keys, kitID := readTreeFields(t, name)
+	vector := &treeVector{
+		kitID:  kitID,
+		fields: fields,
+	}
+	for _, key := range keys {
 		if exponent, isEntries := strings.CutPrefix(key, "entries."); isEntries {
 			parsed, err := strconv.ParseUint(exponent, 10, 32)
 			if err != nil {
@@ -82,11 +101,6 @@ func loadTreeVector(t *testing.T, name string) *treeVector {
 			vector.entryExp = append(vector.entryExp, uint32(parsed))
 		}
 	}
-	kit, err := strconv.Atoi(vector.fields["kit"])
-	if err != nil {
-		t.Fatal(err)
-	}
-	vector.kitID = safe.HashKitID(kit)
 	if inputHex, isHex := vector.fields["input_hex"]; isHex {
 		vector.input = treeHex(t, inputHex)
 	} else {
@@ -216,7 +230,7 @@ func TestBlobTree_Golden(t *testing.T) {
 		t.Error("T5: the single entry is not top")
 	}
 	// T8 holds the bytes of T7's flat-form canonical meta: under the tree the two addresses differ.
-	if roots["T8"].UID() == roots["T7"].UID() {
+	if roots["T8"].UID() == roots["T7"].UID() || roots["T8"] == roots["T7"] {
 		t.Error("T8 and T7 share an address")
 	}
 	// T9 is T3's bytes under kit 0.
@@ -235,6 +249,29 @@ func TestBlobTree_RootHalves(t *testing.T) {
 	}
 	if !bytes.Equal(root.TailUID().AppendTo(root.UID().AppendTo(nil)), root[:]) || amp.BlobRootFromUIDs(wantUID, wantTail) != root {
 		t.Error("root halves do not rebuild the root")
+	}
+}
+
+// T11: the root carries TotalLen as a full u64, past 2^32 and up to BlobLenMax.
+func TestBlobTree_GoldenWideLength(t *testing.T) {
+	fields, keys, kitID := readTreeFields(t, "T11")
+	top := treeHex(t, fields["top"])
+	lengths := []int64{}
+	for _, key := range keys {
+		if text, isRoot := strings.CutPrefix(key, "root."); isRoot {
+			totalLen, err := strconv.ParseInt(text, 10, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lengths = append(lengths, totalLen)
+			root, err := amp.BlobTreeRoot(kitID, totalLen, top)
+			if err != nil || root != amp.BlobRoot(treeHex(t, fields[key])) {
+				t.Errorf("TotalLen %d: root %x drifted from golden (%v)", totalLen, root, err)
+			}
+		}
+	}
+	if !slices.Equal(lengths, []int64{1<<32 + 1, 1 << 40, amp.BlobLenMax}) {
+		t.Errorf("T11 pins lengths %v", lengths)
 	}
 }
 
@@ -313,6 +350,34 @@ func (ref refTree) top(digests [][]byte) []byte {
 	return ref.hash(0x01, ref.top(digests[:split]), ref.top(digests[split:]))
 }
 
+// path is RFC 6962 §2.1.1 PATH: the sibling digests from beside digest index up to under the top.
+func (ref refTree) path(digests [][]byte, index int) [][]byte {
+	if len(digests) == 1 {
+		return nil
+	}
+	split := 1
+	for split*2 < len(digests) {
+		split *= 2
+	}
+	if index < split {
+		return append(ref.path(digests[:split], index), ref.top(digests[split:]))
+	}
+	return append(ref.path(digests[split:], index-split), ref.top(digests[:split]))
+}
+
+// treeDigestLayer returns count distinct digests, as a list and as a layer.
+func treeDigestLayer(count int) (list [][]byte, layer []byte) {
+	layer = make([]byte, 0, count*treeDigest)
+	for index := range count {
+		digest := sha256.Sum256(binary.BigEndian.AppendUint32(nil, uint32(index)))
+		layer = append(layer, digest[:]...)
+	}
+	for begin := 0; begin < len(layer); begin += treeDigest {
+		list = append(list, layer[begin:begin+treeDigest])
+	}
+	return list, layer
+}
+
 // The streaming hasher's stack of subtree roots is the recursive definition, at every grain count from 1 through a few past 2^7, with
 // a full and a short last grain.
 func TestBlobTree_HasherMatchesDefinition(t *testing.T) {
@@ -324,6 +389,37 @@ func TestBlobTree_HasherMatchesDefinition(t *testing.T) {
 			hasher.Write(stored)
 			if top := hasher.SumTop(); !bytes.Equal(top, ref.top(ref.leaves(stored))) {
 				t.Fatalf("%d bytes: the hasher's top differs from the definition", length)
+			}
+		}
+	}
+}
+
+// The reducer's binary-counter carries are the recursive split, at every digest count to 1100 and around the powers of two to 2^17.
+func TestBlobTree_ReducerMatchesDefinition(t *testing.T) {
+	ref := refTree{tagged: true}
+	counts := []int{}
+	for count := 1; count <= 1100; count++ {
+		counts = append(counts, count)
+	}
+	for exponent := 11; exponent <= 17; exponent++ {
+		counts = append(counts, 1<<exponent-1, 1<<exponent, 1<<exponent+1, 3<<(exponent-1)+1)
+	}
+	for _, count := range counts {
+		list, layer := treeDigestLayer(count)
+		if !bytes.Equal(treeTop(t, safe.HashKitID_SHA2_256, layer), ref.top(list)) {
+			t.Fatalf("%d digests: the reducer's top differs from the definition", count)
+		}
+	}
+}
+
+// BlobTreePath is RFC 6962's PATH for every index at every digest count to 70.
+func TestBlobTree_PathMatchesDefinition(t *testing.T) {
+	ref := refTree{tagged: true}
+	for count := 1; count <= 70; count++ {
+		list, layer := treeDigestLayer(count)
+		for index := range count {
+			if !bytes.Equal(treePath(t, safe.HashKitID_SHA2_256, layer, uint64(index)), bytes.Join(ref.path(list, index), nil)) {
+				t.Fatalf("%d digests, index %d: the path differs from the definition", count, index)
 			}
 		}
 	}
@@ -389,11 +485,7 @@ func TestBlobTree_ChunkTable(t *testing.T) {
 	// The same property on digests alone reaches entry counts that bytes cannot within budget: a layer of entries at exponent 20,
 	// regrouped as the entries of each coarser exponent (runs of 2^(exponent-20), each reduced to its top), keeps its top.
 	for _, count := range []int{1, 2, 3, 255, 256, 257, 1023, 1024, 1025, 3000} {
-		layer := make([]byte, 0, count*treeDigest)
-		for index := range count {
-			digest := sha256.Sum256(binary.BigEndian.AppendUint32(nil, uint32(index)))
-			layer = append(layer, digest[:]...)
-		}
+		_, layer := treeDigestLayer(count)
 		top := treeTop(t, kitID, layer)
 		for shift := 1; shift <= amp.BlobChunkSizeLog2Max-amp.BlobChunkSizeLog2Min; shift++ {
 			runLen := treeDigest << shift
@@ -451,6 +543,55 @@ func TestBlobTree_GrainPathRoundTrip(t *testing.T) {
 				t.Fatalf("%d bytes, grain %d: %v", length, index, err)
 			}
 		}
+	}
+}
+
+// A grain in a partial last chunk: its path within the chunk, then the chunk's path within the entries, is its path within the blob.
+func TestBlobTree_PartialLastChunkPath(t *testing.T) {
+	kitID := safe.HashKitID_SHA2_256
+	const grainsPerChunk = treeMiB / treeGrain
+	stored := treePattern(2*treeMiB + 5000) // 514 grains; chunk 2 holds 2 (4096 + 904 bytes)
+	leaves := treeLeaves(t, kitID, stored)
+	meta, root := treeBuild(t, kitID, 20, stored)
+	commit := amp.BlobTreeCommit{
+		HashKitID: kitID,
+		TotalLen:  int64(len(stored)),
+		Root:      root,
+	}
+	for _, grainIndex := range []int{0, 255, 256, 511, 512, 513} {
+		whole := treePath(t, kitID, leaves, uint64(grainIndex))
+		chunkIndex := grainIndex / grainsPerChunk
+		chunkLeaves := treeLeaves(t, kitID, stored[chunkIndex*treeMiB:min((chunkIndex+1)*treeMiB, len(stored))])
+		inChunk := treePath(t, kitID, chunkLeaves, uint64(grainIndex%grainsPerChunk))
+		above := treePath(t, kitID, meta.ChunkHashes, uint64(chunkIndex))
+		if !bytes.Equal(append(inChunk, above...), whole) {
+			t.Errorf("grain %d: the path within the chunk, then within the entries, is not the path within the blob", grainIndex)
+		}
+		if err := commit.VerifyGrain(uint64(grainIndex), treeGrainOf(stored, grainIndex), whole); err != nil {
+			t.Errorf("grain %d: %v", grainIndex, err)
+		}
+	}
+}
+
+// Kit 3 (SHA3-256) runs the same tree: the hasher, the builder, VerifyMeta and a grain path agree.
+func TestBlobTree_Kit3(t *testing.T) {
+	kitID := safe.HashKitID_SHA3_256
+	stored := treePattern(treeMiB + 4097)
+	meta, root := treeBuild(t, kitID, 20, stored)
+	if treeRootOf(t, kitID, stored) != root {
+		t.Fatal("the hasher and the builder disagree")
+	}
+	commit := amp.BlobTreeCommit{
+		HashKitID:     kitID,
+		TotalLen:      int64(len(stored)),
+		ChunkSizeLog2: 20,
+		Root:          root,
+	}
+	if err := commit.VerifyMeta(meta); err != nil {
+		t.Fatal(err)
+	}
+	if err := commit.VerifyGrain(257, treeGrainOf(stored, 257), treePath(t, kitID, treeLeaves(t, kitID, stored), 257)); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -676,15 +817,14 @@ func TestBlobTree_BadInputs(t *testing.T) {
 	}
 }
 
-// RED-VERIFY: why the tree's hashes carry domain bytes.
+// Why the tree's hashes carry domain bytes.
 //
-// (1) The cross-form collision.  Derive an address without them — a blob with a meta takes H(its canonical meta), a blob within one
-// grain takes H(its bytes) — and the 105-byte blob T8, whose bytes are T7's canonical meta, takes T7's address with no hash work.
-// The untagged derivation is built here from SHA2-256 alone.  Under the tree, the golden roots of T7 and T8 differ.
+// (1) T8's input is T7's canonical meta in the pre-cut flat form: the vet's cross-form collision, whose absence under the tree
+// TestBlobTree_Golden checks on the two golden roots.
 //
 // (2) The level overlap.  In the tree itself, without the leaf and node bytes, a 64-byte blob holding a two-grain blob's leaf digests
 // has that blob's top: a leaf input is also a node input.  With them the two tops differ.
-func TestBlobTree_UntaggedCollides(t *testing.T) {
+func TestBlobTree_DomainBytes(t *testing.T) {
 	big := loadTreeVector(t, "T7")
 	small := loadTreeVector(t, "T8")
 
@@ -704,15 +844,6 @@ func TestBlobTree_UntaggedCollides(t *testing.T) {
 	canon = protowire.AppendBytes(protowire.AppendTag(canon, 3, protowire.BytesType), flatHashes)
 	if !bytes.Equal(canon, small.input) {
 		t.Fatalf("T8's input is not T7's flat-form canonical meta:\n got: %x\nwant: %x", small.input, canon)
-	}
-
-	untaggedBig := sha256.Sum256(canon)         // a blob with a meta: H(canonical meta)
-	untaggedSmall := sha256.Sum256(small.input) // a blob within one grain: H(bytes)
-	if !bytes.Equal(untaggedBig[:16], untaggedSmall[:16]) {
-		t.Error("the untagged derivation no longer collides: this test's premise moved")
-	}
-	if big.root.UID() == small.root.UID() || big.root == small.root {
-		t.Error("the tree address of T8 collides with T7's")
 	}
 
 	twoGrains := treePattern(2 * treeGrain)

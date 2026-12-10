@@ -1,0 +1,7 @@
+# Blob tree golden vector T11: the root rule at stored lengths past 2^32 (u64be TotalLen), over T7's top; root only
+# Oracle: Python hashlib over the tree rules.
+kit 2
+top f3c2076f673d72aef360295df983278610cb6aaea6c8aa5b1f45f531d58903ab
+root.4294967297 338bcf09cb31f9189f67ebe6b9ead1e14eb714ff9046b24f85eca8203247d337
+root.1099511627776 dbeacd835d2b563c65e7c843733ee6423d9be50ed846770358b12c3a30409ece
+root.1125899906842624 4c023210e0349293bb1f5e7b0f6efc494af7cdc89c3dc205898c390c495a43b0
