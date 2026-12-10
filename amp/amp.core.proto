@@ -1733,6 +1733,18 @@ message BlobRef {
     // BlobChunkSizeLog2Min (amp.support.blobmeta.go); meta chunks do NOT
     // align to seal AEAD frames.  0 = unset (single-chunk blob).
     uint32              ChunkSizeLog2 = 24;
+
+    // Root bytes 16–31 of the grain-tree address; with BlobTag.UID (root bytes 0–15) the 256-bit commitment a
+    // receiver or keyless relay verifies against.  Reserved: no writer sets them before the tree-address conversion.
+    // Never reused or renumbered.
+    fixed64             BlobRoot_2 = 25;
+    fixed64             BlobRoot_3 = 26;
+
+    // Holder tag, set only on a holder's receipt: the leading 16 bytes of safe.SigningDigest(SHA2_256,
+    // SigningDomain_HolderTag, planetID, blobID, vaultID), blobID = BlobTag.UID.  A peer that knows the VaultID
+    // matches it; it never enters the holder count and the wire strip never copies it.  Never reused or renumbered.
+    fixed64             HolderTag_0 = 27;
+    fixed64             HolderTag_1 = 28;
 }
 
 
@@ -1746,6 +1758,16 @@ message BlobMeta {
     uint32          ChunkSizeLog2 = 1;  // matches the ref
     uint64          TotalLen      = 2;  // stored byte length (== BlobTag.I)
     bytes           ChunkHashes   = 3;  // concatenated 32-byte entries, one per chunk, index-ordered: tagged HashKit digest over the chunk's 4 KiB grain-digest run (amp.support.blobmeta.go; AOM SD-planet-storage.md §13.10)
+    // How ChunkHashes entries are built; a verifier refuses a Form it does not implement before computing any hash.
+    // Reserved: no writer sets it yet.  Never reused or renumbered.
+    BlobMetaForm    Form          = 4;
+}
+
+
+// BlobMetaForm names how a BlobMeta's entries are built.  A later form takes a new value.  Values are never reused or renumbered.
+enum BlobMetaForm {
+    FlatRun   = 0;  // each entry is the tagged digest over the chunk's flat grain-digest run (the pre-tree form)
+    GrainTree = 1;  // each entry is the grain-tree subtree root over the chunk's grains
 }
 
 
@@ -1759,14 +1781,58 @@ message BlobPullRequest {
     uint64          ChunkBegin = 3;  // first chunk index (Kind=Chunks)
     uint64          ChunkCount = 4;  // 0 ⇒ through end-of-blob
     uint64          RequestID  = 5;  // receiver-chosen; echoed in responses/rejects so every request gets an answer
+
+    // Fields 6–10: reserved, no reader yet; never reused or renumbered.  A field that changes an answer's length or layout is
+    // read only under the Kind that selects it.
+    uint64           GrainBegin = 6;  // first grain within chunk ChunkBegin; read only under Kinds Grains, GrainHave
+    uint64           GrainCount = 7;  // grains from GrainBegin; read only under Kinds Grains, GrainHave
+    BlobPullPriority Priority   = 8;  // scheduling class at the holder; never changes the answer
+    BlobHaveMode     HaveMode   = 9;  // under Kind Have: answer once, or answer and push SyncHaveUpdate after; the answer's shape is unchanged
+    int64            LifetimeMs = 10; // ms after which the asker no longer wants an answer (0 = unset)
 }
 
 
-// What one BlobPullRequest asks for.
+// What one BlobPullRequest asks for.  Values are never reused or renumbered.
 enum BlobPullKind {
-    Chunks = 0;  // a span of stored-byte chunks on the meta's index space
-    Meta   = 1;  // the blob's BlobMeta companion object
-    Have   = 2;  // a have-map ask: the holder's chunk bitmap, ceil(NumChunks/8) bytes LSB-first, as one data-plane stream; a holder of nothing rejects (SD-security-sync §13.8)
+    Chunks      = 0;  // a span of stored-byte chunks on the meta's index space
+    Meta        = 1;  // the blob's BlobMeta companion object
+    Have        = 2;  // a have-map ask: the holder's chunk bitmap, ceil(NumChunks/8) bytes LSB-first, as one data-plane stream; a holder of nothing rejects (SD-security-sync §13.8)
+    GrainHashes = 3;  // reserved: one chunk's grain leaf-hash layer; a holder without it answers Unsupported
+    Grains      = 4;  // reserved: a grain span within one chunk (GrainBegin, GrainCount); a holder without it answers Unsupported
+    GrainHave   = 5;  // reserved: one chunk's grain bitmap; a holder without it answers Unsupported
+}
+
+
+// BlobPullPriority is a pull's scheduling class at the holder.  Values are never reused or renumbered.
+enum BlobPullPriority {
+    PriorityUnset = 0;
+    Interactive   = 1;  // a reader or a person waits on it
+    Bulk          = 2;  // a whole-blob fetch with no waiting reader
+    Background    = 3;  // restock and prefetch; served after the other classes
+}
+
+
+// BlobHaveMode selects how a Kind Have ask is answered.  Values are never reused or renumbered.
+enum BlobHaveMode {
+    HaveOnce      = 0;  // one answer (today's behaviour)
+    HaveSubscribe = 1;  // one answer, then SyncHaveUpdate pushes until renounced or the link ends; sent only to a peer declaring LinkCap HavePush
+}
+
+
+// BlobPullReject is the wire reason a pull request is answered with a reject frame instead of data — every request gets an
+// answer (SD-planet-storage §13.10).  An unknown reason defers the peer for that blob and is never a fault.  Values are the
+// reject frame's uvarint encoding: never reused or renumbered.
+enum BlobPullReject {
+    RejectUnset   = 0;
+    Miss          = 1;  // the holder lacks the blob (or the requested span)
+    Throttle      = 2;  // over the requester's byte budget this window
+    Busy          = 3;  // send queue full or the same blob and kind already streaming; retry later
+    NoMeta        = 4;  // no BlobMeta companion for this blob
+    RejectRevoked = 5;  // the holder no longer serves this planet or blob
+    Renounced     = 6;  // receiver → sender: the puller no longer wants this stream; cancel the send
+    Unsupported   = 7;  // reserved: the holder does not implement the request's Kind or a field it selects
+    BadRequest    = 8;  // reserved: the request is malformed
+    Deferred      = 9;  // reserved: not on this carrier or not now (policy or route); retry advice rides BlobFrameExt
 }
 
 
@@ -1872,6 +1938,27 @@ enum BlobSpanState {
 }
 
 
+// BlobPieceUnit names the index space of a piece: a meta chunk, or a 4 KiB grain.  Not band-coded: read by name.
+// Values are never reused or renumbered.
+enum BlobPieceUnit {
+    PieceUnitUnset = 0;
+    Chunk          = 1;  // a chunk index on the ref's ChunkSizeLog2 space
+    Grain          = 2;  // a 4 KiB grain index from the blob's start
+}
+
+
+// BlobSourceClass is the kind of link a source is reached over: a hint from its address, or declared by a carrier
+// that knows it (RF); never a claim.  Not band-coded: read by name.  Values are never reused or renumbered.
+enum BlobSourceClass {
+    SourceClassUnset = 0;
+    Local            = 1;  // this node (a local write or a restored staging)
+    LAN              = 2;
+    WAN              = 3;
+    Relay            = 4;
+    Radio            = 5;
+}
+
+
 // PlanetStorageOpts configures per-planet storage priority and budgets.  Stored
 // as a home planet attribute alongside PlanetBinding, keyed by planet UID.
 // Drives cache eviction: lower-priority planets have their decrypted cache
@@ -1911,6 +1998,10 @@ message BlobEntry {
     // Path relative to the export root (e.g. "blobs/ab/cd/<blobtag>.bin").
     // Implementations MAY flatten the tree; content addressing is by BlobID.
     string              RelativePath = 5;
+
+    // HashKit the blob's address is computed under (as BlobRef.HashKitID; 0 = Blake2s_256, which a manifest written
+    // before this field implies).  Reserved: no writer sets it yet.  Never reused or renumbered.
+    safe.HashKitID      HashKitID = 6;
 }
 
 
@@ -2193,6 +2284,12 @@ message Brand {
 message VaultAddr {
     string              Transport = 1;    // "tcp", "udp", "reticulum", etc.
     bytes               Address   = 2;    // transport-specific encoding
+
+    // 3, 4: VaultID_0/1, the vault a dialer expects to answer at Address (zero = any).  Reserved, not defined: VaultAddr
+    // nests in EpochTerms, so the round that adds their reader defines them and re-derives the golden epoch fixtures
+    // (SD-canonization-spec §4).  Never reused or renumbered.
+    reserved 3, 4;
+    reserved "VaultID_0", "VaultID_1";
 }
 
 
@@ -2301,6 +2398,48 @@ message FederationDirectory {
 
 
 // ══════════════════════════════════════════════════════════════════════
+// Vault link — capabilities and the blob-frame extension block.  Defined; no reader or writer yet.
+// ══════════════════════════════════════════════════════════════════════
+
+// LinkCap names one capability a node declares at the link handshake.  A receiver ignores a value it does not know; a
+// repeated capability other than HashKit resolves to its smallest Value.  A peer's declaration lowers a local limit and
+// never raises one.  Values are never reused or renumbered.
+enum LinkCap {
+    LinkCapUnset      = 0;
+    Revision          = 1;  // Value: the node's wire revision (1 at 1.0); informational, never selects behaviour
+    MaxFrameBody      = 2;  // Value: the largest blob frame body this node accepts, bytes
+    MaxInboundStreams = 3;  // Value: concurrent inbound blob streams this node accepts
+    MaxOpenRequests   = 4;  // Value: outstanding pull requests this node accepts from the peer
+    HashKit           = 5;  // repeatable; Value: a safe.HashKitID this node verifies
+    LinkClass         = 6;  // Value: a BlobSourceClass hint, never a claim
+    HavePush          = 7;  // Value 1: answers HaveSubscribe with pushed SyncHaveUpdate
+    GrainLevel        = 8;  // Value: the highest grain BlobPullKind served; absent = none
+}
+
+
+// LinkCapEntry is one declared capability.
+message LinkCapEntry {
+    LinkCap             Cap   = 1;
+    uint64              Value = 2;
+}
+
+
+// LinkCaps is a node's capability set (≤ 64 entries).
+message LinkCaps {
+    repeated LinkCapEntry Entries = 1;
+}
+
+
+// BlobFrameExt is the extension block a blob data or reject frame carries after its requestID when flag bit 3 is set:
+// uvarint length (≤ 4096), then these bytes.  Sent only inside a link session that declared it; unknown fields are
+// ignored.  Field numbers are never reused or renumbered.
+message BlobFrameExt {
+    int64               RetryAfterMs = 1;  // under reject Deferred: ms before the asker retries this blob at this peer
+    bytes               Proof        = 2;  // reserved: a grain inclusion path (concatenated 32-byte digests)
+}
+
+
+// ══════════════════════════════════════════════════════════════════════
 // Vault sync — partial replication and anti-entropy
 // (AOM SD-planet-storage.md §9)
 // ══════════════════════════════════════════════════════════════════════
@@ -2319,6 +2458,31 @@ message SyncMsg {
 
     // Advisory refusal notice (AOM SD-planet-storage.md §9.2; O4 §4.24).
     SyncTxRefused       TxRefused       = 6;
+
+    // Pushed have ranges for a subscribed Have ask (BlobHaveMode HaveSubscribe).  Reserved: no writer yet; a node that
+    // knows no body field drops the message.  Never reused or renumbered.
+    SyncHaveUpdate      HaveUpdate      = 7;
+}
+
+
+// SyncHaveUpdate carries the pieces of one blob its sender newly holds or has shed, sent only to a peer whose Have ask
+// subscribed.  Field numbers are never reused or renumbered.
+message SyncHaveUpdate {
+    fixed64                 PlanetID_0 = 1;
+    fixed64                 PlanetID_1 = 2;
+    fixed64                 BlobID_0   = 3;  // BlobTag.UID: the identity a puller asks by
+    fixed64                 BlobID_1   = 4;
+    BlobPieceUnit           Unit       = 5;  // the index space of Held and Shed
+    repeated BlobPieceRange Held       = 6;  // ranges newly held since the previous update
+    repeated BlobPieceRange Shed       = 7;  // ranges no longer held since the previous update
+    uint64                  Seq        = 8;  // per (subscriber, blob), from 1; a gap means an update was lost: ask Have again
+}
+
+
+// BlobPieceRange is a contiguous run of pieces on one BlobPieceUnit's index space.
+message BlobPieceRange {
+    uint64              Begin = 1;  // first piece index
+    uint64              Count = 2;  // pieces in the run (≥ 1)
 }
 
 
