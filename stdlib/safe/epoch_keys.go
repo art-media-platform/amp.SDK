@@ -315,6 +315,14 @@ func (eks *epochKeyStore) StageKey(ctx context.Context, scope KeyScope, key SymK
 	return err
 }
 
+// loadForWrite reads the tome for an install or election under the shared lock.
+func (eks *epochKeyStore) loadForWrite(ctx context.Context, address epochAddress) (*epochState, error) {
+	if _, pending := eks.shared.shredded[address]; pending {
+		return nil, status.Code_NotReady.Error("safe: retry pending epoch destruction before writing the epoch")
+	}
+	return eks.loadState(ctx)
+}
+
 func (eks *epochKeyStore) putKey(ctx context.Context, scope KeyScope, key SymKey, mode putMode) (bool, error) {
 	compare := mode == putInstall
 	eks.mu.Lock()
@@ -337,10 +345,7 @@ func (eks *epochKeyStore) putKey(ctx context.Context, scope KeyScope, key SymKey
 		scope: scope,
 		epoch: key.EpochID,
 	}
-	if _, pending := eks.shared.shredded[address]; pending {
-		return false, status.Code_NotReady.Error("safe: retry pending epoch destruction before installing a key")
-	}
-	state, err := eks.loadState(ctx)
+	state, err := eks.loadForWrite(ctx, address)
 	if err != nil {
 		return false, err
 	}
@@ -553,13 +558,13 @@ func (eks *epochKeyStore) SetCurrentEpoch(ctx context.Context, scope KeyScope, e
 	}
 	eks.shared.mu.Lock()
 	defer eks.shared.mu.Unlock()
-	state, err := eks.loadState(ctx)
-	if err != nil {
-		return err
-	}
 	address := epochAddress{
 		scope: scope,
 		epoch: epochID,
+	}
+	state, err := eks.loadForWrite(ctx, address)
+	if err != nil {
+		return err
 	}
 	entry := state.keys[address]
 	if entry == nil || len(entry.RoleKeys) == 0 {

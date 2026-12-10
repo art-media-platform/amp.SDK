@@ -399,3 +399,29 @@ func TestEpochKeys_NoChangePutCarriesPendingDestruction(t *testing.T) {
 	}
 	kept.Zero()
 }
+
+// A pending shred blocks election of its scoped address until a successful save makes the epoch absent.
+func TestEpochKeys_ElectionDuringPendingShred(t *testing.T) {
+	bed := newNoopBed(t)
+	scope := Scope(tag.NewID())
+	other := Scope(tag.NewID())
+	epoch := tag.NewID()
+	for _, target := range []KeyScope{scope, other} {
+		if err := bed.writer.StageKey(bed.ctx, target, noopKey(epoch, KeyRole_ContentKey, noopKeyBytes(t))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bed.store.failSaves.Store(1)
+	if err := bed.writer.ShredKeys(bed.ctx, scope, []tag.UID{epoch}); err == nil {
+		t.Fatal("expected the shred save to fail")
+	}
+	if err := bed.sibling.SetCurrentEpoch(bed.ctx, scope, epoch); !status.IsError(err, status.Code_NotReady) {
+		t.Errorf("elect pending epoch = %v, want NotReady", err)
+	}
+	if err := bed.sibling.SetCurrentEpoch(bed.ctx, other, epoch); err != nil {
+		t.Fatalf("elect same epoch in another scope: %v", err)
+	}
+	if err := bed.sibling.SetCurrentEpoch(bed.ctx, scope, epoch); !status.IsError(err, status.Code_KeyringNotFound) {
+		t.Errorf("elect destroyed epoch = %v, want KeyringNotFound", err)
+	}
+}
