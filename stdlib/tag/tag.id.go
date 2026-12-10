@@ -642,11 +642,16 @@ var base32DashSlot = [UID_Base32GroupedLength]bool{5: true, 11: true, 18: true, 
 // render's last group verbatim (the entropy end; 32⁵ distinguishing states).
 // SD-canonization-spec.md §1.7.
 func (id UID) AsLabel() string {
-	full := id.Base32()
-	if len(full) <= UID_LabelLength {
-		return full
+	if id.IsNil() {
+		return "0"
 	}
-	return full[len(full)-UID_LabelLength:]
+	var label [UID_LabelLength]byte
+	low := id[1]
+	for i := len(label) - 1; i >= 0; i-- {
+		label[i] = encode.Base32Alphabet_Lower[low&31]
+		low >>= 5
+	}
+	return string(label[:])
 }
 
 // Int63 converts this UID to a 63-bit composite integer (always positive).

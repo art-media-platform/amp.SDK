@@ -145,6 +145,25 @@ func TestBase32Grouping(t *testing.T) {
 	}
 }
 
+// TestUIDLabelSuffix checks the zero spelling and the five-digit suffix, including leading zeroes.
+func TestUIDLabelSuffix(t *testing.T) {
+	check := func(id tag.UID) {
+		t.Helper()
+		full := id.Base32()
+		want := full[max(0, len(full)-tag.UID_LabelLength):]
+		if got := id.AsLabel(); got != want {
+			t.Fatalf("AsLabel(%s) = %q, want %q", full, got, want)
+		}
+	}
+	for _, id := range []tag.UID{{}, {1, 0}, {0, 1}, {0, 1<<25 - 1}, {0, 1 << 25}} {
+		check(id)
+	}
+	random := rand.New(rand.NewPCG(1, 2))
+	for range 64 {
+		check(tag.UID{random.Uint64(), random.Uint64()})
+	}
+}
+
 func TestNameOrderAndIdentity(t *testing.T) {
 	// A multi-word name's UID depends on word order.
 	if tag.HashName("spaces.plan.tools").ID == tag.HashName("tools.plan.spaces").ID {
