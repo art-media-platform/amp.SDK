@@ -146,9 +146,8 @@ func phraseDigest(entropy []byte) []byte {
 	return kit.Hasher.Sum(nil)
 }
 
-// KeyPairFromPhrase deterministically derives a KeyPair from phrase entropy.
-// Purpose provides domain separation — the same phrase yields distinct keys
-// for different roles (e.g. "founder-sig", "device-link", "epoch-seed").
+// KeyPairFromPhrase recovers a symmetric key or a deterministic signing key (Ed25519 in the bundled kits).
+// Other roles in a registered kit return Unsupported. Use distinct purposes to separate keys derived from the same phrase.
 //
 // The phrase's checksum is verified before any derivation occurs. The returned
 // KeyPair's private material is fresh and owned by the caller; Zero() it after use.
@@ -156,6 +155,10 @@ func KeyPairFromPhrase(phrase Phrase, spec KeySpec, purpose string) (KeyPair, er
 	kit, err := CryptoKit(spec.CryptoKitID)
 	if err != nil {
 		return KeyPair{}, err
+	}
+	deterministicSigning := spec.KeyType == KeyType_SigningKey && kit.Signing != nil && kit.Signing.DeterministicGenerate
+	if spec.KeyType != KeyType_SymmetricKey && !deterministicSigning {
+		return KeyPair{}, status.Code_Unsupported.Errorf("safe: phrase recovery unsupported for kit %s role %s", kit.ID, spec.KeyType)
 	}
 	entropy, err := DecodePhrase(phrase)
 	if err != nil {

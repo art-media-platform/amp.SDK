@@ -30,10 +30,11 @@ func init() {
 var kit = safe.Kit{
 	ID: safe.Crypto.Poly25519.ID,
 	Signing: &safe.SigningOps{
-		SignatureSize: ed25519.SignatureSize,
-		Generate:      generateSignKey,
-		Sign:          sign,
-		Verify:        verify,
+		SignatureSize:         ed25519.SignatureSize,
+		Generate:              generateSignKey,
+		DeterministicGenerate: true,
+		Sign:                  sign,
+		Verify:                verify,
 	},
 	Encrypt: &safe.EncryptOps{
 		Generate: generateEncKey,

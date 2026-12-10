@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/art-media-platform/amp.SDK/stdlib/safe"
+	_ "github.com/art-media-platform/amp.SDK/stdlib/safe/p256"
 	_ "github.com/art-media-platform/amp.SDK/stdlib/safe/poly25519"
 	"github.com/art-media-platform/amp.SDK/stdlib/status"
 )
@@ -308,5 +309,46 @@ func TestPhrase_WordlistPrefixUnique4(t *testing.T) {
 			t.Errorf("4-char prefix collision: %q vs %q", word, other)
 		}
 		prefixes[prefix] = word
+	}
+}
+
+// Each bundled kit and role either recovers both halves of the golden keypair or refuses without producing key material.
+func TestPhrase_KeyPairRecovery(t *testing.T) {
+	golden := phraseGolden[0]
+	phrase := safe.ParsePhrase(golden.words)
+	const signingPub = "5206683a7ad6439ecd69673e9679061bbc8e23f9ed61db7c8292e1dcd33177a5"
+	const symmetricPrv = "6f21e8b674d75adb9348ad6507f9e8b901ab9762b099763fb4abd0f825012da3"
+	for _, row := range []struct {
+		kit      safe.CryptoKitID
+		role     safe.KeyType
+		pub, prv string
+	}{
+		{safe.Crypto.Poly25519.ID, safe.KeyType_SigningKey, signingPub, golden.keyHex + signingPub},
+		{safe.Crypto.Poly25519.ID, safe.KeyType_SymmetricKey, golden.keyHex, symmetricPrv},
+		{safe.Crypto.Poly25519.ID, safe.KeyType_AsymmetricKey, "", ""},
+		{safe.Crypto.Poly25519.ID, safe.KeyType_Unspecified, "", ""},
+		{safe.Crypto.P256.ID, safe.KeyType_SigningKey, "", ""},
+		{safe.Crypto.P256.ID, safe.KeyType_SymmetricKey, golden.keyHex, symmetricPrv},
+		{safe.Crypto.P256.ID, safe.KeyType_AsymmetricKey, "", ""},
+		{safe.Crypto.P256.ID, safe.KeyType_Unspecified, "", ""},
+	} {
+		t.Run(row.kit.String()+"/"+row.role.String(), func(t *testing.T) {
+			spec := safe.KeySpec{
+				CryptoKitID: row.kit,
+				KeyType:     row.role,
+			}
+			for i := range 8 {
+				pair, err := safe.KeyPairFromPhrase(phrase, spec, phraseGoldenPurpose)
+				if row.pub == "" {
+					if !status.IsError(err, status.Code_Unsupported) || len(pair.Pub.Bytes) != 0 || len(pair.Prv) != 0 {
+						t.Errorf("call %d: got %v and key lengths %d/%d, want Unsupported and no key", i, err, len(pair.Pub.Bytes), len(pair.Prv))
+					}
+					continue
+				}
+				if err != nil || hex.EncodeToString(pair.Pub.Bytes) != row.pub || hex.EncodeToString(pair.Prv) != row.prv {
+					t.Fatalf("call %d: expected golden keypair, err=%v", i, err)
+				}
+			}
+		})
 	}
 }

@@ -25,7 +25,7 @@ import (
 )
 
 // RandReader is the default cryptographic random source.
-// Tests may override this for deterministic output.
+// A test override controls only operations that consume the reader. ECDH key generation does not guarantee reproducible keys.
 var RandReader io.Reader = rand.Reader
 
 // ErrStoreClosed is the closed-keystore lifecycle sentinel: every EpochKeyStore
@@ -295,6 +295,9 @@ type SigningOps struct {
 	// in this kit. The caller sets kp.Pub.CryptoKitID and kp.Pub.KeyType
 	// beforehand.
 	Generate func(rng io.Reader, kp *KeyPair) error
+
+	// DeterministicGenerate means Generate reproduces the same keypair from the same reader bytes.
+	DeterministicGenerate bool
 
 	// Sign produces a cryptographic signature of digest.
 	Sign func(digest []byte, signerPrvKey []byte) ([]byte, error)
