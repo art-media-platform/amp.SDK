@@ -150,3 +150,34 @@ func TestSigningDomains_LengthBounded(t *testing.T) {
 		}
 	}
 }
+
+// TestSigningDomains_Pinned pins each registered domain's wire string; a value is a permanent commitment, so a rename
+// or a registry entry missing from AllSigningDomains fails here.
+func TestSigningDomains_Pinned(t *testing.T) {
+	pinned := map[safe.SigningDomain]string{
+		safe.SigningDomain_Login:        "amp.sig.login.v1",
+		safe.SigningDomain_TxAuthor:     "amp.sig.tx.v1",
+		safe.SigningDomain_EpochCoSign:  "amp.sig.epoch.v1",
+		safe.SigningDomain_MemberToken:  "amp.sig.token.v1",
+		safe.SigningDomain_VaultNode:    "amp.sig.vault.v1",
+		safe.SigningDomain_InviteRedeem: "amp.sig.invite.v1",
+		safe.SigningDomain_FounderSet:   "amp.fp.founders.v1",
+		safe.SigningDomain_MemberReKey:  "amp.sig.rekey.v1",
+		safe.SigningDomain_MemberVault:  "amp.sig.device.v1",
+		safe.SigningDomain_MemberStatus: "amp.sig.status.v1",
+		safe.SigningDomain_HolderTag:    "amp.fp.holder.v1",
+	}
+	for domain, want := range pinned {
+		if string(domain) != want {
+			t.Errorf("signing domain %q renamed; pinned %q", domain, want)
+		}
+	}
+	if len(safe.AllSigningDomains) != len(pinned) {
+		t.Fatalf("AllSigningDomains holds %d domains; %d are pinned", len(safe.AllSigningDomains), len(pinned))
+	}
+	for _, domain := range safe.AllSigningDomains {
+		if _, ok := pinned[domain]; !ok {
+			t.Errorf("signing domain %q is registered but not pinned", domain)
+		}
+	}
+}

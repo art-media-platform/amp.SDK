@@ -38,6 +38,7 @@ const (
 	SigningDomain_MemberReKey  SigningDomain = "amp.sig.rekey.v1"   // member re-key quorum co-signature over the re-key digest (amp.MemberEpoch.ReKey; SD-member-rekey)
 	SigningDomain_MemberVault  SigningDomain = "amp.sig.device.v1"  // member attestation that a vault is its device (amp.MemberVaultAttestation; SD-security-sync §5.8)
 	SigningDomain_MemberStatus SigningDomain = "amp.sig.status.v1"  // founder-quorum co-signature over a founder-target status record (amp.MemberEpoch.StatusQuorum; SD-channel-governance §3.2)
+	SigningDomain_HolderTag    SigningDomain = "amp.fp.holder.v1"   // per-blob holder tag on a receipt (amp.BlobRef.HolderTag_0/1)
 )
 
 // AllSigningDomains enumerates every registered SigningDomain — the audit
@@ -54,6 +55,7 @@ var AllSigningDomains = []SigningDomain{
 	SigningDomain_MemberReKey,
 	SigningDomain_MemberVault,
 	SigningDomain_MemberStatus,
+	SigningDomain_HolderTag,
 }
 
 // SigningDomainTag returns the length-prefixed domain bytes that prefix every
