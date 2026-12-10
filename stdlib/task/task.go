@@ -27,7 +27,7 @@ type ctx struct {
 	active    int           // outstanding work: live children (Detach children excluded) + a reservation held across setup/OnRun; the drain waits on 0
 	exempt    int           // live IdleExempt children — counted in active (drained) but not toward idle: idle means active == exempt
 	abandoned int           // Detach children still live when this Context finalized; set once by reportAbandoned
-	changed   chan struct{} // lazily created; closed by signalChange to broadcast a state change, then cleared
+	changed   chan struct{} // idleCloseLoop uses this channel's identity to validate its sampled idle period
 	idleDelay time.Duration // CloseWhenIdle delay; <= 0 disables idle-close
 	idleFloor time.Time     // PreventIdleClose floor; idle-close may not fire before this instant
 	idleLoop  bool          // true while an idleCloseLoop goroutine is live
@@ -59,9 +59,9 @@ func (c *ctx) close() {
 	c.signalChange()
 }
 
-// signalChange wakes every goroutine blocked on the broadcast channel returned
-// by changeChan. The caller must hold c.mu. It is a cheap no-op when no waiter
-// is parked, so callers may signal liberally on any state change.
+// signalChange wakes waiters and invalidates the idleCloseLoop sample. Every write
+// to active, exempt, idleDelay or idleFloor and the transition out of Running
+// must signal in the same critical section under c.mu.
 func (c *ctx) signalChange() {
 	if c.changed != nil {
 		close(c.changed)
@@ -128,6 +128,8 @@ func (c *ctx) CloseWhenIdle(delay time.Duration) {
 	}
 }
 
+// idleTimerExpired waits for expiry or a change. Tests inject this wait into
+// idleCloseLoop to control the order of timer expiry and renewal.
 func idleTimerExpired(timer *time.Timer, wake <-chan struct{}) bool {
 	select {
 	case <-timer.C:
@@ -312,8 +314,8 @@ func (c *ctx) StartChild(task Task) (Context, error) {
 			if task.IdleExempt {
 				c.exempt++
 			}
+			c.signalChange()
 		}
-		c.signalChange()
 		c.mu.Unlock()
 	}
 
@@ -402,11 +404,11 @@ func (c *ctx) runMonitor(parent *ctx) {
 			if parent.active == parent.exempt {
 				parentIdleClose = parent.task.Info.IdleClose
 			}
+			parent.signalChange()
 		}
 		// Done() fires with the removal: an observer of it finds the child
 		// gone, and the parent cannot finalize first.
 		close(c.chClosed)
-		parent.signalChange()
 		parent.mu.Unlock()
 	} else {
 		close(c.chClosed)

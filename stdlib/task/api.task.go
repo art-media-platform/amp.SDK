@@ -205,7 +205,7 @@ type Context interface {
 
 	// Ensures that this Context will not automatically idle-close until the given
 	// delay has passed.  If previous PreventIdleClose calls were made, the more
-	// limiting (later) delay is retained.
+	// limiting (later) delay is retained. Each call restarts any pending idle countdown.
 	//
 	// Returns false if this Context has already begun closing.
 	PreventIdleClose(delay time.Duration) bool
