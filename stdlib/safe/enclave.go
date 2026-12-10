@@ -840,12 +840,9 @@ func (enc *enclave) fetchRecord(ref *KeyRef) (*KeyPairRecord, error) {
 			return nil, status.Code_KeyringNotFound.Errorf("keyring %v: %s newest pointer stale", ringID, ref.Type.String())
 		}
 	default:
-		bestPub, _ := ringNewestAcrossTypes(ring)
-		if bestPub == nil {
+		rec = ringNewestAcrossTypes(ring)
+		if rec == nil {
 			return nil, status.Code_KeyringNotFound.Errorf("keyring %v has no keys", ringID)
-		}
-		if rec = ringLookup(ring, bestPub); rec == nil {
-			return nil, status.Code_KeyringNotFound.Errorf("keyring %v: newest pointer stale", ringID)
 		}
 	}
 	if _, pending := enc.unsaved[rec]; !pending {
@@ -878,27 +875,19 @@ func (enc *enclave) newestSaved(ring *ringIndex, kt KeyType) *KeyPairRecord {
 	return newest
 }
 
-// ringNewestAcrossTypes returns the newest record's pub key across all KeyType
-// streams, plus its TimeID. Returns (nil, zero-UID) if the ring has no keys.
-func ringNewestAcrossTypes(ring *ringIndex) ([]byte, tag.UID) {
-	var bestPub []byte
-	var bestTID tag.UID
-	for kt := KeyType(0); kt < KeyType_NumTypes; kt++ {
-		pub := ring.newestByType[kt]
+// ringNewestAcrossTypes returns the newest record among the ring's per-type streams.
+func ringNewestAcrossTypes(ring *ringIndex) *KeyPairRecord {
+	var newest *KeyPairRecord
+	for kt, pub := range ring.newestByType {
 		if len(pub) == 0 {
 			continue
 		}
-		rec := ringLookupTyped(ring, pub, kt)
-		if rec == nil {
-			continue
-		}
-		tid := recordTimeID(rec)
-		if bestPub == nil || tid[0] > bestTID[0] || (tid[0] == bestTID[0] && tid[1] > bestTID[1]) {
-			bestPub = pub
-			bestTID = tid
+		rec := ringLookupTyped(ring, pub, KeyType(kt))
+		if rec != nil && (newest == nil || recordTimeID(rec).CompareTo(recordTimeID(newest)) > 0) {
+			newest = rec
 		}
 	}
-	return bestPub, bestTID
+	return newest
 }
 
 // flattenRecords returns a sorted flat slice of all records for persistence.
@@ -954,16 +943,6 @@ func recordsEqual(a, b *KeyPairRecord) bool {
 		a.TimeID_1 == b.TimeID_1 &&
 		bytes.Equal(a.PubKey, b.PubKey) &&
 		bytes.Equal(a.PrvKey, b.PrvKey)
-}
-
-func ringLookup(ring *ringIndex, pubKey []byte) *KeyPairRecord {
-	pos := sort.Search(len(ring.records), func(i int) bool {
-		return bytes.Compare(ring.records[i].PubKey, pubKey) >= 0
-	})
-	if pos < len(ring.records) && bytes.Equal(ring.records[pos].PubKey, pubKey) {
-		return ring.records[pos]
-	}
-	return nil
 }
 
 // ringLookupTyped returns the record with both an exact PubKey match and the

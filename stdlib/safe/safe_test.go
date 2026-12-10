@@ -515,51 +515,39 @@ func TestLargePayload(t *testing.T) {
 	enc2.Close(ctx)
 }
 
+// An untyped lookup returns the newest record even when two types share its public bytes.
 func TestFetchNewestKey(t *testing.T) {
-	ctx := context.Background()
-	dir := t.TempDir()
-	store := safe.NewLocalTomeStore(filepath.Join(dir, "newest.tome"))
-	guard := safe.NewFileGuard([]byte("pass"), []byte("id"))
-	defer guard.Close()
-
-	enc, err := safe.OpenEnclave(ctx, store, guard, []byte("newest-test"))
-	if err != nil {
-		t.Fatal(err)
+	older := fullSigningPair(t).Pub
+	older.TimeID = tag.UID{1000, 1}
+	newer := older
+	newer.KeyType = safe.KeyType_AsymmetricKey
+	newer.TimeID = tag.UID{2000, 1}
+	for _, order := range [][2]safe.PubKey{{older, newer}, {newer, older}} {
+		t.Run(order[0].KeyType.String()+"First", func(t *testing.T) {
+			store, guard := siblingRig(t)
+			enc := openCloseTestEnclave(t, store, guard)
+			ringID := tag.NewID()
+			for _, pub := range order {
+				if err := enc.ImportKey(t.Context(), ringID, safe.KeyPair{Pub: pub}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ref := &safe.KeyRef{}
+			ref.SetKeyringID(ringID)
+			check := func(reader safe.Enclave) {
+				t.Helper()
+				got, err := reader.FetchPubKey(ref)
+				if err != nil || got.KeyType != newer.KeyType || got.TimeID != newer.TimeID || !bytes.Equal(got.Bytes, newer.Bytes) {
+					t.Errorf("FetchPubKey = %s %v, err=%v, want %s %v and matching bytes", got.KeyType, got.TimeID, err, newer.KeyType, newer.TimeID)
+				}
+			}
+			check(enc)
+			closeHandle(t, enc)
+			reader := openCloseTestEnclave(t, store, guard)
+			defer closeHandle(t, reader)
+			check(reader)
+		})
 	}
-	defer enc.Close(ctx)
-
-	keyringID := tag.NewID()
-
-	first, err := enc.GenerateKey(ctx, keyringID, safe.KeySpec{
-		KeyType:     safe.KeyType_SymmetricKey,
-		CryptoKitID: safe.Crypto.Poly25519.ID,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	second, err := enc.GenerateKey(ctx, keyringID, safe.KeySpec{
-		KeyType:     safe.KeyType_SymmetricKey,
-		CryptoKitID: safe.Crypto.Poly25519.ID,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Fetch with empty PubKey should return the newest (second).
-	ref := &safe.KeyRef{}
-	ref.SetKeyringID(keyringID)
-
-	newest, err := enc.FetchPubKey(ref)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if newest.TimeID[0] < first.TimeID[0] ||
-		(newest.TimeID[0] == first.TimeID[0] && newest.TimeID[1] < first.TimeID[1]) {
-		t.Fatal("newest key should not be older than first key")
-	}
-	_ = second
 }
 
 func TestEncryptDecryptVariousSizes(t *testing.T) {
