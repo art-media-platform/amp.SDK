@@ -502,19 +502,20 @@ const (
 
 // ─── Blob progress (std.Attr.BlobProgress; AD-app-www §5.6, §6.10): the pin's observation ───
 // cadence, the heartbeat that repeats an unchanged observation, how long a closed
-// reader's wanted position keeps steering the span planner, and the H4 state bands
-// a client reads an undeclared value by.
+// reader's wanted position keeps steering the span planner, the most arrival runs one
+// observation carries, and the H4 state bands a client reads an undeclared value by.
 const (
 	// Nominal observation cadence; each observation is a meta op, never stored.
 	BlobProgressDefaultTickMs = 250
 	// An unchanged observation repeats this often until the pull is terminal
 	// (through the waiting and held bands).
 	BlobProgressDefaultHeartbeatMs    = 2000
-	BlobProgressDefaultWantedLingerMs = 30000     // a closed reader's position keeps its planner priority this long
-	BlobProgressBandWaitingMin        = int32(1)  // state values 1–15: waiting (the pull moves or is about to)
-	BlobProgressBandHeldMin           = int32(16) // state values 16–23: held (blocked on something that may clear)
-	BlobProgressBandTerminalMin       = int32(24) // state values 24–31: terminal (the pull ended)
-	BlobProgressBandMax               = int32(31) // a value past this has no band
+	BlobProgressDefaultWantedLingerMs = 30000      // a closed reader's position keeps its planner priority this long
+	BlobProgressDefaultArrivalsMax    = int32(256) // most BlobArrival runs one observation carries; past it, runs coalesce
+	BlobProgressBandWaitingMin        = int32(1)   // state values 1–15: waiting (the pull moves or is about to)
+	BlobProgressBandHeldMin           = int32(16)  // state values 16–23: held (blocked on something that may clear)
+	BlobProgressBandTerminalMin       = int32(24)  // state values 24–31: terminal (the pull ended)
+	BlobProgressBandMax               = int32(31)  // a value past this has no band
 )
 
 // ─── A member's uploads node (std.UploadsNode; AOM AD-app-www.md §3.4) ───

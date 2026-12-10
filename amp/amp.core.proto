@@ -1869,6 +1869,44 @@ message BlobProgress {
     uint64              ChunkCount      = 19;
     bytes               HaveBits        = 20; // one bit per chunk in index order, LSB-first within each byte
     repeated BlobActiveSpan Active      = 21; // span assignments in flight: non-superseded, non-lost
+
+    // Feed — pieces as they land and the sources they come from (SD-planet-storage.md §13.6).
+    repeated BlobArrival Arrivals       = 22; // pieces landed since the previous observation, oldest first; ≤ std.BlobProgress.DefaultArrivalsMax
+    repeated BlobSource  Sources        = 23; // every source of this blob, by slot
+    // 24, 25: free; held for Flow and Outbound (the holder's outbound stages)
+    // 26: free; held for the feed mode (snapshot or delta), owed to astar
+}
+
+
+// BlobArrival is a contiguous run of pieces that landed, from one source.  Field 4 is free, held for the arrival's
+// age; field 6 is free, held for the pieces' state (held, failed, shed); both are owed to astar.
+message BlobArrival {
+    uint64              Piece = 1;  // first piece index, in Unit's index space
+    uint32              Count = 2;  // contiguous pieces from Piece
+    uint32              Slot  = 3;  // the delivering source's BlobSource.Slot; 0 = this node
+    BlobPieceUnit       Unit  = 5;  // the index space of Piece and Count (feed r1 emits Chunk)
+}
+
+
+// BlobSource is one source of a blob as this node sees it.  A slot keeps its number for the blob's life, so a viewer
+// can give each source a stable mark; a peer's identity never appears.
+message BlobSource {
+    uint32              Slot            = 1;  // 0 = this node (Class Local); BlobArrival.Slot names it
+    BlobSourceClass     Class           = 2;  // a hint from the address, or declared by a carrier that knows it; never a claim
+    BlobSourceState     State           = 3;
+    int64               RateBytesPerSec = 4;  // verified bytes per second from this source over the recent window (0 = none measured)
+    int64               DeliveredBytes  = 5;  // verified bytes from this source this session
+}
+
+
+// BlobSourceState is a source's standing with this node's pull of one blob.  Band-coded like BlobPullState: waiting
+// 1–15, held 16–23, terminal 24–31 (std.BlobStateBandOf).
+enum BlobSourceState {
+    SourceStateUnset = 0;
+    SourceActive     = 1;  // a stream from this source is delivering
+    SourceIdle       = 2;  // no outstanding ask, or asked with no byte inside the stall window
+    SourceSetAside   = 16; // below the scoreboard's set-aside line; not asked until it recovers
+    SourceGone       = 24; // the peer was lost
 }
 
 

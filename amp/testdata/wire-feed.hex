@@ -1,0 +1,5 @@
+# Golden deterministic marshal bytes of the materialization feed's shapes (wire_feed_test.go): one "Name hex" per line.
+# Fixed; never regenerated per run.  A change here is a wire change.
+BlobArrival 0885888c9010100318022801
+BlobSource 08021002181020d0a54c2889cf959a12
+BlobProgress.feed 0807b2010410012801b2010c0885888c9010100318022801ba010410011802ba011008021002181020d0a54c2889cf959a12ba0109080310031818288020
