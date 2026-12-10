@@ -1336,16 +1336,28 @@ func (BlobMetaForm) EnumDescriptor() ([]byte, []int) {
 	return file_amp_amp_core_proto_rawDescGZIP(), []int{21}
 }
 
-// What one BlobPullRequest asks for.  Values are never reused or renumbered.
+// What one BlobPullRequest asks for: the fields each Kind reads and the answer it gets (selectors at BlobPullRequest).  A
+// holder without a grain Kind answers Unsupported; a grain Kind is sent only to a peer whose LinkCap GrainLevel includes it.
+// Values are never reused or renumbered.
 type BlobPullKind int32
 
 const (
-	BlobPullKind_Chunks      BlobPullKind = 0 // a span of stored-byte chunks on the meta's index space
-	BlobPullKind_Meta        BlobPullKind = 1 // the blob's BlobMeta companion object
-	BlobPullKind_Have        BlobPullKind = 2 // a have-map ask: the holder's chunk bitmap, ceil(NumChunks/8) bytes LSB-first, as one data-plane stream; a holder of nothing rejects (SD-security-sync §13.8)
-	BlobPullKind_GrainHashes BlobPullKind = 3 // reserved: one chunk's grain leaf-hash layer; a holder without it answers Unsupported
-	BlobPullKind_Grains      BlobPullKind = 4 // reserved: a grain span within one chunk (GrainBegin, GrainCount); a holder without it answers Unsupported
-	BlobPullKind_GrainHave   BlobPullKind = 5 // reserved: one chunk's grain bitmap; a holder without it answers Unsupported
+	// Reads ChunkBegin, ChunkCount (0 = through the end of the blob); answer: the stored bytes of those chunks.
+	BlobPullKind_Chunks BlobPullKind = 0
+	// Reads no selector; answer: the blob's BlobMeta companion object.
+	BlobPullKind_Meta BlobPullKind = 1
+	// Reads no selector; a have-map ask: the holder's chunk bitmap from chunk 0, ceil(NumChunks/8) bytes LSB-first, as one
+	// data-plane stream; a holder of nothing rejects (SD-security-sync §13.8).
+	BlobPullKind_Have BlobPullKind = 2
+	// Reserved.  Reads ChunkBegin = the one chunk c (ChunkCount, GrainBegin, GrainCount are 0); answer: every leaf hash of c in
+	// order, 32 × g(c) bytes.
+	BlobPullKind_GrainHashes BlobPullKind = 3
+	// Reserved.  Reads ChunkBegin = the chunk, GrainBegin and GrainCount within it (GrainCount 0 = through the end of that
+	// chunk; ChunkCount is 0); answer: the stored bytes of those grains, 4096 each, the blob's last grain short.
+	BlobPullKind_Grains BlobPullKind = 4
+	// Reserved.  Reads ChunkBegin = the chunk, GrainBegin and GrainCount = the window (GrainCount 0 = through the end of that
+	// chunk; ChunkCount is 0); answer: a bitmap LSB-first, bit 0 = grain GrainBegin, ⌈selected/8⌉ bytes.
+	BlobPullKind_GrainHave BlobPullKind = 5
 )
 
 // Enum value maps for BlobPullKind.
@@ -2022,7 +2034,8 @@ func (BlobSpanState) EnumDescriptor() ([]byte, []int) {
 	return file_amp_amp_core_proto_rawDescGZIP(), []int{33}
 }
 
-// BlobPieceUnit names the index space of a piece: a meta chunk, or a 4 KiB grain.  Not band-coded: read by name.
+// BlobPieceUnit names the index space of a piece: a meta chunk, or a 4 KiB grain.  Not band-coded: read by name (with
+// BlobSourceClass, the two exceptions to the feed enums' band rule).  An unset or unknown unit makes a range unusable.
 // Values are never reused or renumbered.
 type BlobPieceUnit int32
 
@@ -2074,7 +2087,8 @@ func (BlobPieceUnit) EnumDescriptor() ([]byte, []int) {
 }
 
 // BlobSourceClass is the kind of link a source is reached over: a hint from its address, or declared by a carrier
-// that knows it (RF); never a claim.  Not band-coded: read by name.  Values are never reused or renumbered.
+// that knows it (RF); never a claim.  Not band-coded: read by name (with BlobPieceUnit, the two exceptions to the feed
+// enums' band rule).  An unknown class is read as unclassified.  Values are never reused or renumbered.
 type BlobSourceClass int32
 
 const (
@@ -2247,21 +2261,46 @@ func (TrustState) EnumDescriptor() ([]byte, []int) {
 	return file_amp_amp_core_proto_rawDescGZIP(), []int{37}
 }
 
-// LinkCap names one capability a node declares at the link handshake.  A receiver ignores a value it does not know; a
-// repeated capability other than HashKit resolves to its smallest Value.  A peer's declaration lowers a local limit and
-// never raises one.  Values are never reused or renumbered.
+// LinkCap names one capability a node declares at the link's capability exchange (LinkCaps).  Frame rules, checked before
+// any entry is used: the declaration is ≤ 4096 bytes and ≤ 64 entries, and a 65th entry closes the link; Value is validated
+// at 64-bit width before any narrowing; every capability except HashKit appears at most once, and a repeat, identical or
+// not, is an invalid declaration that closes the link.  A receiver ignores a Cap it does not know.  An invalid mandatory
+// declaration closes the link at the capability exchange; an unsupported or unusable optional declaration makes that
+// operation unavailable toward that peer: never queued, never a demerit.  A declared limit bounds only what this node sends
+// to the declarer, min(own setting, declared); a node enforces its own declared limits on what it receives.  The ranges
+// below are a stream link's; a datagram link profile sets its own.  Values are never reused or renumbered.
 type LinkCap int32
 
 const (
-	LinkCap_LinkCapUnset      LinkCap = 0
-	LinkCap_Revision          LinkCap = 1 // Value: the node's wire revision (1 at 1.0); informational, never selects behaviour
-	LinkCap_MaxFrameBody      LinkCap = 2 // Value: the largest blob frame body this node accepts, bytes
-	LinkCap_MaxInboundStreams LinkCap = 3 // Value: concurrent inbound blob streams this node accepts
-	LinkCap_MaxOpenRequests   LinkCap = 4 // Value: outstanding pull requests this node accepts from the peer
-	LinkCap_HashKit           LinkCap = 5 // repeatable; Value: a safe.HashKitID this node verifies
-	LinkCap_LinkClass         LinkCap = 6 // Value: a BlobSourceClass hint, never a claim
-	LinkCap_HavePush          LinkCap = 7 // Value 1: answers HaveSubscribe with pushed SyncHaveUpdate
-	LinkCap_GrainLevel        LinkCap = 8 // Value: the highest grain BlobPullKind served; absent = none
+	LinkCap_LinkCapUnset LinkCap = 0
+	// About the declarer; informational, selects nothing.  Value: its wire revision, 1 … 2^32−1; absent, 0 or out of range
+	// = unknown.
+	LinkCap_Revision LinkCap = 1
+	// Mandatory.  The declarer's receive limit: the largest blob-frame body the peer may send it, 65536 … 33554432 bytes.
+	// Absent, 0 or out of range closes the link.
+	LinkCap_MaxFrameBody LinkCap = 2
+	// Mandatory.  The declarer's receive limit: concurrent blob answer streams the peer may run toward it, 1 … 65535.
+	// Absent, 0 or out of range closes the link.
+	LinkCap_MaxInboundStreams LinkCap = 3
+	// Mandatory.  The declarer's receive limit as a holder: pull requests the peer may have outstanding at it, 1 … 65535.
+	// Absent, 0 or out of range closes the link.
+	LinkCap_MaxOpenRequests LinkCap = 4
+	// Mandatory, repeatable, a set.  About the declarer: a safe.HashKitID it verifies, 0 … 2^31−1 (0 = Blake2s_256, a real
+	// kit); an identical repeat is idempotent and a kit this node lacks is ignored.  No HashKit entry, or a Value over the
+	// range, closes the link.  An empty intersection with this node's kits leaves the link up and blob transfer unavailable
+	// for the pair.
+	LinkCap_HashKit LinkCap = 5
+	// About the link: a BlobSourceClass hint that grants nothing: LAN, WAN, Relay or Radio.  Absent, 0, Local from a remote
+	// peer, or an unknown value = unclassified.
+	LinkCap_LinkClass LinkCap = 6
+	// About the declarer as holder, a feature level: 1 = answers HaveSubscribe with pushed SyncHaveUpdate; a higher value is
+	// read as the reader's own highest level; absent or 0 = not offered.  An asker keeps a slow Have poll toward every peer,
+	// declared or not.
+	LinkCap_HavePush LinkCap = 7
+	// About the declarer as holder.  Value: the grain vocabulary level.  Level 1 = Kinds GrainHashes, Grains, GrainHave, all
+	// three.  A level includes every lower level; absent or 0 = none, and no grain Kind is sent to the declarer.  The
+	// effective level toward a peer is min(own, declared); a higher value is read as the reader's own highest level.
+	LinkCap_GrainLevel LinkCap = 8
 )
 
 // Enum value maps for LinkCap.
@@ -6680,13 +6719,15 @@ type BlobRef struct {
 	// align to seal AEAD frames.  0 = unset (single-chunk blob).
 	ChunkSizeLog2 uint32 `protobuf:"varint,24,opt,name=ChunkSizeLog2,proto3" json:"ChunkSizeLog2,omitempty"`
 	// Root bytes 16–31 of the grain-tree address; with BlobTag.UID (root bytes 0–15) the 256-bit commitment a
-	// receiver or keyless relay verifies against.  Reserved: no writer sets them before the tree-address conversion.
+	// receiver or keyless relay verifies against.  Word k is the big-endian number of digest bytes 8k … 8k+7, then
+	// ordinary fixed64 encoding.  Reserved: no writer sets them before the tree-address conversion.
 	// Never reused or renumbered.
 	BlobRoot_2 uint64 `protobuf:"fixed64,25,opt,name=BlobRoot_2,json=BlobRoot2,proto3" json:"BlobRoot_2,omitempty"`
 	BlobRoot_3 uint64 `protobuf:"fixed64,26,opt,name=BlobRoot_3,json=BlobRoot3,proto3" json:"BlobRoot_3,omitempty"`
 	// Holder tag, set only on a holder's receipt: the leading 16 bytes of safe.SigningDigest(SHA2_256,
-	// SigningDomain_HolderTag, planetID, blobID, vaultID), blobID = BlobTag.UID.  A peer that knows the VaultID
-	// matches it; it never enters the holder count and the wire strip never copies it.  Never reused or renumbered.
+	// SigningDomain_HolderTag, planetID, blobID, vaultID), blobID = BlobTag.UID.  Word k is the big-endian number of
+	// digest bytes 8k … 8k+7, then ordinary fixed64 encoding.  A peer that knows the VaultID matches it; it never
+	// enters the holder count and the wire strip never copies it.  Never reused or renumbered.
 	HolderTag_0   uint64 `protobuf:"fixed64,27,opt,name=HolderTag_0,json=HolderTag0,proto3" json:"HolderTag_0,omitempty"`
 	HolderTag_1   uint64 `protobuf:"fixed64,28,opt,name=HolderTag_1,json=HolderTag1,proto3" json:"HolderTag_1,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -6928,21 +6969,29 @@ func (x *BlobMeta) GetForm() BlobMetaForm {
 // BlobPullRequest is one receiver-driven pull: one span of chunks (or the meta)
 // from one holder.  Chunk indexes address the ref's BlobMeta chunk space; index
 // ⇔ offset is a shift by ChunkSizeLog2 (AOM SD-planet-storage.md §13.10).
+//
+// Selectors: e = the ref's ChunkSizeLog2; a blob of one implicit chunk (e = 0) has chunk base 0 and accepts only
+// ChunkBegin 0.  g(c) = the grains in chunk c: 2^(e−12), fewer in the last chunk, max(1, ⌈TotalLen/4096⌉) for the implicit
+// chunk.  Each BlobPullKind names the fields it reads; a field the Kind does not read must be 0, and a nonzero one, or a
+// selector out of range (overflow-checked), is answered BadRequest.  A pull names a grain chunk-relative (ChunkBegin,
+// GrainBegin); BlobPieceUnit Grain is absolute: absolute grain = ChunkBegin × 2^(e−12) + GrainBegin, the first term 0 for
+// the implicit chunk.
 type BlobPullRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// wire-stripped (AOM SD-security-sync.md §13.2.1)
 	Ref        *BlobRef     `protobuf:"bytes,1,opt,name=Ref,proto3" json:"Ref,omitempty"`
 	Kind       BlobPullKind `protobuf:"varint,2,opt,name=Kind,proto3,enum=amp.BlobPullKind" json:"Kind,omitempty"`
-	ChunkBegin uint64       `protobuf:"varint,3,opt,name=ChunkBegin,proto3" json:"ChunkBegin,omitempty"` // first chunk index (Kind=Chunks)
-	ChunkCount uint64       `protobuf:"varint,4,opt,name=ChunkCount,proto3" json:"ChunkCount,omitempty"` // 0 ⇒ through end-of-blob
+	ChunkBegin uint64       `protobuf:"varint,3,opt,name=ChunkBegin,proto3" json:"ChunkBegin,omitempty"` // first chunk (Kind Chunks); the selected chunk (Kinds GrainHashes, Grains, GrainHave)
+	ChunkCount uint64       `protobuf:"varint,4,opt,name=ChunkCount,proto3" json:"ChunkCount,omitempty"` // chunks from ChunkBegin, read only under Kind Chunks; 0 ⇒ through end-of-blob
 	RequestID  uint64       `protobuf:"varint,5,opt,name=RequestID,proto3" json:"RequestID,omitempty"`   // receiver-chosen; echoed in responses/rejects so every request gets an answer
 	// Fields 6–10: reserved, no reader yet; never reused or renumbered.  A field that changes an answer's length or layout is
 	// read only under the Kind that selects it.
-	GrainBegin    uint64           `protobuf:"varint,6,opt,name=GrainBegin,proto3" json:"GrainBegin,omitempty"`                       // first grain within chunk ChunkBegin; read only under Kinds Grains, GrainHave
-	GrainCount    uint64           `protobuf:"varint,7,opt,name=GrainCount,proto3" json:"GrainCount,omitempty"`                       // grains from GrainBegin; read only under Kinds Grains, GrainHave
-	Priority      BlobPullPriority `protobuf:"varint,8,opt,name=Priority,proto3,enum=amp.BlobPullPriority" json:"Priority,omitempty"` // scheduling class at the holder; never changes the answer
-	HaveMode      BlobHaveMode     `protobuf:"varint,9,opt,name=HaveMode,proto3,enum=amp.BlobHaveMode" json:"HaveMode,omitempty"`     // under Kind Have: answer once, or answer and push SyncHaveUpdate after; the answer's shape is unchanged
-	LifetimeMs    int64            `protobuf:"varint,10,opt,name=LifetimeMs,proto3" json:"LifetimeMs,omitempty"`                      // ms after which the asker no longer wants an answer (0 = unset)
+	GrainBegin uint64           `protobuf:"varint,6,opt,name=GrainBegin,proto3" json:"GrainBegin,omitempty"`                       // first grain within chunk ChunkBegin; read only under Kinds Grains, GrainHave
+	GrainCount uint64           `protobuf:"varint,7,opt,name=GrainCount,proto3" json:"GrainCount,omitempty"`                       // grains from GrainBegin, 0 = through the end of that chunk; read only under Kinds Grains, GrainHave
+	Priority   BlobPullPriority `protobuf:"varint,8,opt,name=Priority,proto3,enum=amp.BlobPullPriority" json:"Priority,omitempty"` // scheduling class at the holder; never changes the answer
+	HaveMode   BlobHaveMode     `protobuf:"varint,9,opt,name=HaveMode,proto3,enum=amp.BlobHaveMode" json:"HaveMode,omitempty"`     // read only under Kind Have: answer once, or answer then push SyncHaveUpdate; the answer's shape is unchanged
+	// ms the asker still wants an answer, counted from the holder's receipt of the request; 0 = unset; negative is BadRequest.
+	LifetimeMs    int64 `protobuf:"varint,10,opt,name=LifetimeMs,proto3" json:"LifetimeMs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7578,23 +7627,31 @@ func (x *PlanetStorageOpts) GetMaxCacheBytes() int64 {
 	return 0
 }
 
-// BlobEntry describes one blob in a sibling content-addressed store.
+// BlobEntry describes one blob in a sibling content-addressed store: the bytes of its sibling file.
 // Shared between Chronicle and Codex manifests — same shape, same semantics.
 type BlobEntry struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Blob identity (leading 16 bytes of plaintext hash).
+	// Blob identity: the leading 16 bytes of the content address of the sibling file's bytes.
 	BlobID_0 uint64 `protobuf:"fixed64,1,opt,name=BlobID_0,json=BlobID0,proto3" json:"BlobID_0,omitempty"`
 	BlobID_1 uint64 `protobuf:"fixed64,2,opt,name=BlobID_1,json=BlobID1,proto3" json:"BlobID_1,omitempty"`
-	// Plaintext byte length.
+	// Byte length of the sibling file's bytes.
 	Size int64 `protobuf:"varint,3,opt,name=Size,proto3" json:"Size,omitempty"`
 	// MIME type (e.g. "image/jpeg"), if known.
 	ContentType string `protobuf:"bytes,4,opt,name=ContentType,proto3" json:"ContentType,omitempty"`
 	// Path relative to the export root (e.g. "blobs/ab/cd/<blobtag>.bin").
 	// Implementations MAY flatten the tree; content addressing is by BlobID.
 	RelativePath string `protobuf:"bytes,5,opt,name=RelativePath,proto3" json:"RelativePath,omitempty"`
-	// HashKit the blob's address is computed under (as BlobRef.HashKitID; 0 = Blake2s_256, which a manifest written
-	// before this field implies).  Reserved: no writer sets it yet.  Never reused or renumbered.
-	HashKitID     safe.HashKitID `protobuf:"varint,6,opt,name=HashKitID,proto3,enum=safe.HashKitID" json:"HashKitID,omitempty"`
+	// HashKit the sibling file's address is computed under (as BlobRef.HashKitID).  Absent = not stated: a Codex import takes
+	// the kit from the artifact's verified ref; a Chronicle restore after the tree-address conversion refuses the entry.
+	// Present 0 = Blake2s_256.  A stated kit that differs from the ref's is an error.  Reserved: no writer sets it yet.
+	// Never reused or renumbered.
+	HashKitID *safe.HashKitID `protobuf:"varint,6,opt,name=HashKitID,proto3,enum=safe.HashKitID,oneof" json:"HashKitID,omitempty"`
+	// Root bytes 16–31 of the tree address of the sibling file's bytes under HashKitID; BlobID_0/1 are its bytes 0–15.
+	// Word k is the big-endian number of digest bytes 8k … 8k+7, then ordinary fixed64 encoding.  Both zero = not stated.
+	// Where a Codex import joins the entry to an artifact's ref, set words equal the ref's Hash_2/3.  Reserved: no writer
+	// before the tree-address conversion.  Never reused or renumbered.
+	BlobRoot_2    uint64 `protobuf:"fixed64,7,opt,name=BlobRoot_2,json=BlobRoot2,proto3" json:"BlobRoot_2,omitempty"`
+	BlobRoot_3    uint64 `protobuf:"fixed64,8,opt,name=BlobRoot_3,json=BlobRoot3,proto3" json:"BlobRoot_3,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7665,10 +7722,24 @@ func (x *BlobEntry) GetRelativePath() string {
 }
 
 func (x *BlobEntry) GetHashKitID() safe.HashKitID {
-	if x != nil {
-		return x.HashKitID
+	if x != nil && x.HashKitID != nil {
+		return *x.HashKitID
 	}
 	return safe.HashKitID(0)
+}
+
+func (x *BlobEntry) GetBlobRoot_2() uint64 {
+	if x != nil {
+		return x.BlobRoot_2
+	}
+	return 0
+}
+
+func (x *BlobEntry) GetBlobRoot_3() uint64 {
+	if x != nil {
+		return x.BlobRoot_3
+	}
+	return 0
 }
 
 // Artifact is one addressable unit in a planet: a (NodeID, AttrID, ItemID)
@@ -8963,7 +9034,8 @@ func (x *FederationDirectory) GetPeers() []*FederationPeer {
 	return nil
 }
 
-// LinkCapEntry is one declared capability.
+// LinkCapEntry is one declared capability (rules at LinkCap).  An omitted Value and an encoded 0 mean the same; the
+// presence that matters is the entry's.  Field numbers are never reused or renumbered.
 type LinkCapEntry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cap           LinkCap                `protobuf:"varint,1,opt,name=Cap,proto3,enum=amp.LinkCap" json:"Cap,omitempty"`
@@ -9016,7 +9088,8 @@ func (x *LinkCapEntry) GetValue() uint64 {
 	return 0
 }
 
-// LinkCaps is a node's capability set (≤ 64 entries).
+// LinkCaps is a node's capability declaration: ≤ 4096 bytes and ≤ 64 entries (rules at LinkCap).  Field numbers are never
+// reused or renumbered.
 type LinkCaps struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Entries       []*LinkCapEntry        `protobuf:"bytes,1,rep,name=Entries,proto3" json:"Entries,omitempty"`
@@ -9062,8 +9135,9 @@ func (x *LinkCaps) GetEntries() []*LinkCapEntry {
 }
 
 // BlobFrameExt is the extension block a blob data or reject frame carries after its requestID when flag bit 3 is set:
-// uvarint length (≤ 4096), then these bytes.  Sent only inside a link session that declared it; unknown fields are
-// ignored.  Field numbers are never reused or renumbered.
+// uvarint length (≤ 4096), then these bytes.  Sent only on a link whose profile requires its parser (the AMPX link), never
+// on AMPV; parsed on data and reject frames alike; unknown fields are ignored.  Field numbers are never reused or
+// renumbered.
 type BlobFrameExt struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RetryAfterMs  int64                  `protobuf:"varint,1,opt,name=RetryAfterMs,proto3" json:"RetryAfterMs,omitempty"` // under reject Deferred: ms before the asker retries this blob at this peer
@@ -9217,17 +9291,31 @@ func (x *SyncMsg) GetHaveUpdate() *SyncHaveUpdate {
 }
 
 // SyncHaveUpdate carries the pieces of one blob its sender newly holds or has shed, sent only to a peer whose Have ask
-// subscribed.  Field numbers are never reused or renumbered.
+// subscribed (BlobHaveMode HaveSubscribe).
+//
+//	Geometry: the subscribing request's.  Under a Have subscription Unit is Chunk on the ChunkSizeLog2 of the ref sent in
+//	  that request, whatever the holder's own staging uses; a chunk is held when every byte of it is.
+//	Runs: an update has at least one.  Each run has Count ≥ 1, and Begin + Count neither overflows nor passes the blob's
+//	  piece count in that geometry.  Within Held and within Shed runs ascend and do not overlap; no piece is in both
+//	  lists; at most 256 runs per list.
+//	A subscription ends on the asker's renounce of its RequestID, a holder reject frame naming it, or the link's end.
+//	A Seq gap, a broken run rule, a Unit that is unset, unknown or not the subscription's, or a planet or blob mismatch:
+//	  the subscriber discards the update, marks that peer's map for the blob unknown, renounces the RequestID and asks
+//	  Have again with a new one.  A gap is never a fault.  An update naming an unknown RequestID is dropped silently.
+//
+// Field numbers are never reused or renumbered.
 type SyncHaveUpdate struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PlanetID_0    uint64                 `protobuf:"fixed64,1,opt,name=PlanetID_0,json=PlanetID0,proto3" json:"PlanetID_0,omitempty"`
-	PlanetID_1    uint64                 `protobuf:"fixed64,2,opt,name=PlanetID_1,json=PlanetID1,proto3" json:"PlanetID_1,omitempty"`
-	BlobID_0      uint64                 `protobuf:"fixed64,3,opt,name=BlobID_0,json=BlobID0,proto3" json:"BlobID_0,omitempty"` // BlobTag.UID: the identity a puller asks by
-	BlobID_1      uint64                 `protobuf:"fixed64,4,opt,name=BlobID_1,json=BlobID1,proto3" json:"BlobID_1,omitempty"`
-	Unit          BlobPieceUnit          `protobuf:"varint,5,opt,name=Unit,proto3,enum=amp.BlobPieceUnit" json:"Unit,omitempty"` // the index space of Held and Shed
-	Held          []*BlobPieceRange      `protobuf:"bytes,6,rep,name=Held,proto3" json:"Held,omitempty"`                         // ranges newly held since the previous update
-	Shed          []*BlobPieceRange      `protobuf:"bytes,7,rep,name=Shed,proto3" json:"Shed,omitempty"`                         // ranges no longer held since the previous update
-	Seq           uint64                 `protobuf:"varint,8,opt,name=Seq,proto3" json:"Seq,omitempty"`                          // per (subscriber, blob), from 1; a gap means an update was lost: ask Have again
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	PlanetID_0 uint64                 `protobuf:"fixed64,1,opt,name=PlanetID_0,json=PlanetID0,proto3" json:"PlanetID_0,omitempty"` // fields 1–4 equal the subscription's planet and blob
+	PlanetID_1 uint64                 `protobuf:"fixed64,2,opt,name=PlanetID_1,json=PlanetID1,proto3" json:"PlanetID_1,omitempty"`
+	BlobID_0   uint64                 `protobuf:"fixed64,3,opt,name=BlobID_0,json=BlobID0,proto3" json:"BlobID_0,omitempty"` // BlobTag.UID: the identity a puller asks by
+	BlobID_1   uint64                 `protobuf:"fixed64,4,opt,name=BlobID_1,json=BlobID1,proto3" json:"BlobID_1,omitempty"`
+	Unit       BlobPieceUnit          `protobuf:"varint,5,opt,name=Unit,proto3,enum=amp.BlobPieceUnit" json:"Unit,omitempty"` // the index space of Held and Shed
+	Held       []*BlobPieceRange      `protobuf:"bytes,6,rep,name=Held,proto3" json:"Held,omitempty"`                         // ranges newly held since the previous update
+	Shed       []*BlobPieceRange      `protobuf:"bytes,7,rep,name=Shed,proto3" json:"Shed,omitempty"`                         // ranges no longer held since the previous update
+	Seq        uint64                 `protobuf:"varint,8,opt,name=Seq,proto3" json:"Seq,omitempty"`                          // per subscription: 1 for the first update after the Have answer, +1 per update
+	// The RequestID of the HaveSubscribe ask this update belongs to; the update's unit and geometry are that request's.
+	RequestID     uint64 `protobuf:"varint,9,opt,name=RequestID,proto3" json:"RequestID,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9318,7 +9406,15 @@ func (x *SyncHaveUpdate) GetSeq() uint64 {
 	return 0
 }
 
-// BlobPieceRange is a contiguous run of pieces on one BlobPieceUnit's index space.
+func (x *SyncHaveUpdate) GetRequestID() uint64 {
+	if x != nil {
+		return x.RequestID
+	}
+	return 0
+}
+
+// BlobPieceRange is a contiguous run of pieces on one BlobPieceUnit's index space.  Field numbers are never reused or
+// renumbered.
 type BlobPieceRange struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Begin         uint64                 `protobuf:"varint,1,opt,name=Begin,proto3" json:"Begin,omitempty"` // first piece index
@@ -10503,7 +10599,7 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\fRedeemedAt_1\x18\x04 \x01(\x06R\vRedeemedAt1\x121\n" +
 	"\rGrantedAccess\x18\x05 \x01(\x0e2\v.amp.AccessR\rGrantedAccess\x128\n" +
 	"\x10MemberSigningKey\x18\v \x01(\v2\f.safe.KeyRefR\x10MemberSigningKey\x12 \n" +
-	"\vRedeemProof\x18\x06 \x01(\fR\vRedeemProof\"\xba\x04\n" +
+	"\vRedeemProof\x18\x06 \x01(\fR\vRedeemProof\"\xe4\x04\n" +
 	"\aBlobRef\x12\x1d\n" +
 	"\n" +
 	"PlanetID_0\x18\x01 \x01(\x06R\tPlanetID0\x12\x1d\n" +
@@ -10531,7 +10627,7 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\vHolderTag_0\x18\x1b \x01(\x06R\n" +
 	"HolderTag0\x12\x1f\n" +
 	"\vHolderTag_1\x18\x1c \x01(\x06R\n" +
-	"HolderTag1\"\x95\x01\n" +
+	"HolderTag1J\x04\b\x05\x10\x06R\bByteSizeR\vTableRoot_0R\vTableRoot_1\"\x95\x01\n" +
 	"\bBlobMeta\x12$\n" +
 	"\rChunkSizeLog2\x18\x01 \x01(\rR\rChunkSizeLog2\x12\x1a\n" +
 	"\bTotalLen\x18\x02 \x01(\x04R\bTotalLen\x12 \n" +
@@ -10618,14 +10714,20 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\x11PlanetStorageOpts\x12\x1a\n" +
 	"\bPriority\x18\x01 \x01(\x05R\bPriority\x12\"\n" +
 	"\fMaxBlobBytes\x18\x02 \x01(\x03R\fMaxBlobBytes\x12$\n" +
-	"\rMaxCacheBytes\x18\x03 \x01(\x03R\rMaxCacheBytes\"\xca\x01\n" +
+	"\rMaxCacheBytes\x18\x03 \x01(\x03R\rMaxCacheBytes\"\x9b\x02\n" +
 	"\tBlobEntry\x12\x19\n" +
 	"\bBlobID_0\x18\x01 \x01(\x06R\aBlobID0\x12\x19\n" +
 	"\bBlobID_1\x18\x02 \x01(\x06R\aBlobID1\x12\x12\n" +
 	"\x04Size\x18\x03 \x01(\x03R\x04Size\x12 \n" +
 	"\vContentType\x18\x04 \x01(\tR\vContentType\x12\"\n" +
-	"\fRelativePath\x18\x05 \x01(\tR\fRelativePath\x12-\n" +
-	"\tHashKitID\x18\x06 \x01(\x0e2\x0f.safe.HashKitIDR\tHashKitID\"\xb0\x02\n" +
+	"\fRelativePath\x18\x05 \x01(\tR\fRelativePath\x122\n" +
+	"\tHashKitID\x18\x06 \x01(\x0e2\x0f.safe.HashKitIDH\x00R\tHashKitID\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"BlobRoot_2\x18\a \x01(\x06R\tBlobRoot2\x12\x1d\n" +
+	"\n" +
+	"BlobRoot_3\x18\b \x01(\x06R\tBlobRoot3B\f\n" +
+	"\n" +
+	"_HashKitID\"\xb0\x02\n" +
 	"\bArtifact\x12\x19\n" +
 	"\bNodeID_0\x18\x01 \x01(\x06R\aNodeID0\x12\x19\n" +
 	"\bNodeID_1\x18\x02 \x01(\x06R\aNodeID1\x12\x19\n" +
@@ -10709,10 +10811,10 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\x05Links\x18\x19 \x03(\v2\f.amp.AppLinkR\x05Links\x123\n" +
 	"\rBundledCrates\x18\x1a \x03(\v2\r.amp.CrateRefR\rBundledCrates\x12*\n" +
 	"\vTemplateSet\x18\x1f \x01(\v2\b.amp.TagR\vTemplateSet\x12;\n" +
-	"\x0eDefaultPlanets\x18  \x03(\v2\x13.amp.FederationPeerR\x0eDefaultPlanets\"e\n" +
+	"\x0eDefaultPlanets\x18  \x03(\v2\x13.amp.FederationPeerR\x0eDefaultPlanets\"s\n" +
 	"\tVaultAddr\x12\x1c\n" +
 	"\tTransport\x18\x01 \x01(\tR\tTransport\x12\x18\n" +
-	"\aAddress\x18\x02 \x01(\fR\aAddressJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\tVaultID_0R\tVaultID_1\"\xf9\x02\n" +
+	"\aAddress\x18\x02 \x01(\fR\aAddressJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\tVaultID_0R\tVaultID_1R\fTransportTag\"\xf9\x02\n" +
 	"\x11NameServiceRecord\x12\x12\n" +
 	"\x04FQDN\x18\x01 \x01(\tR\x04FQDN\x12$\n" +
 	"\bPlanetID\x18\x02 \x01(\v2\b.amp.TagR\bPlanetID\x12*\n" +
@@ -10753,7 +10855,7 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\tTxRefused\x18\x06 \x01(\v2\x12.amp.SyncTxRefusedR\tTxRefused\x123\n" +
 	"\n" +
 	"HaveUpdate\x18\a \x01(\v2\x13.amp.SyncHaveUpdateR\n" +
-	"HaveUpdate\"\x90\x02\n" +
+	"HaveUpdate\"\xae\x02\n" +
 	"\x0eSyncHaveUpdate\x12\x1d\n" +
 	"\n" +
 	"PlanetID_0\x18\x01 \x01(\x06R\tPlanetID0\x12\x1d\n" +
@@ -10764,7 +10866,8 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\x04Unit\x18\x05 \x01(\x0e2\x12.amp.BlobPieceUnitR\x04Unit\x12'\n" +
 	"\x04Held\x18\x06 \x03(\v2\x13.amp.BlobPieceRangeR\x04Held\x12'\n" +
 	"\x04Shed\x18\a \x03(\v2\x13.amp.BlobPieceRangeR\x04Shed\x12\x10\n" +
-	"\x03Seq\x18\b \x01(\x04R\x03Seq\"<\n" +
+	"\x03Seq\x18\b \x01(\x04R\x03Seq\x12\x1c\n" +
+	"\tRequestID\x18\t \x01(\x04R\tRequestID\"<\n" +
 	"\x0eBlobPieceRange\x12\x14\n" +
 	"\x05Begin\x18\x01 \x01(\x04R\x05Begin\x12\x14\n" +
 	"\x05Count\x18\x02 \x01(\x04R\x05Count\"\x81\x01\n" +
@@ -11007,7 +11110,7 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\fInvitePaused\x10\x02**\n" +
 	"\fBlobMetaForm\x12\v\n" +
 	"\aFlatRun\x10\x00\x12\r\n" +
-	"\tGrainTree\x10\x01*Z\n" +
+	"\tGrainTree\x10\x01*a\n" +
 	"\fBlobPullKind\x12\n" +
 	"\n" +
 	"\x06Chunks\x10\x00\x12\b\n" +
@@ -11016,7 +11119,7 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\vGrainHashes\x10\x03\x12\n" +
 	"\n" +
 	"\x06Grains\x10\x04\x12\r\n" +
-	"\tGrainHave\x10\x05*P\n" +
+	"\tGrainHave\x10\x05*\x05Table*P\n" +
 	"\x10BlobPullPriority\x12\x11\n" +
 	"\rPriorityUnset\x10\x00\x12\x0f\n" +
 	"\vInteractive\x10\x01\x12\b\n" +
@@ -11486,6 +11589,7 @@ func file_amp_amp_core_proto_init() {
 	if File_amp_amp_core_proto != nil {
 		return
 	}
+	file_amp_amp_core_proto_msgTypes[46].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
