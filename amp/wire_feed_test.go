@@ -33,10 +33,29 @@ func feedFixtures() []wireFixture {
 			{Slot: 3, Class: amp.BlobSourceClass_WAN, State: amp.BlobSourceState_SourceGone, DeliveredBytes: 4096},
 		},
 	}
+	shed := &amp.BlobArrival{
+		Piece: 40,
+		Count: 8,
+		Slot:  0,
+		AgeMs: 180,
+		Unit:  amp.BlobPieceUnit_Chunk,
+		State: amp.BlobPieceState_PieceShed,
+	}
+	delta := &amp.BlobProgress{
+		Seq:       8,
+		PullState: amp.BlobPullState_NoSource,
+		Reason:    amp.BlobPullReason_QueuedAtSource,
+		Arrivals:  []*amp.BlobArrival{{Piece: 5, Count: 1, Slot: 2, AgeMs: 40, Unit: amp.BlobPieceUnit_Chunk, State: amp.BlobPieceState_PieceFailed}, shed},
+		Sources:   []*amp.BlobSource{source},
+		Feed:      amp.BlobFeedMode_FeedDelta,
+	}
 	return []wireFixture{
 		{"BlobArrival", arrival},
 		{"BlobSource", source},
 		{"BlobProgress.feed", progress},
+		{"BlobArrival.state", shed},
+		{"BlobProgress.delta", delta},
+		{"BlobProgress.snapshot", &amp.BlobProgress{Seq: 9, HaveBits: []byte{0xFF, 0x01}, Feed: amp.BlobFeedMode_FeedSnapshot}},
 	}
 }
 
@@ -47,7 +66,9 @@ func feedPins() []wirePin {
 		{"amp.BlobArrival", "Piece", 1},
 		{"amp.BlobArrival", "Count", 2},
 		{"amp.BlobArrival", "Slot", 3},
+		{"amp.BlobArrival", "AgeMs", 4},
 		{"amp.BlobArrival", "Unit", 5},
+		{"amp.BlobArrival", "State", 6},
 		{"amp.BlobSource", "Slot", 1},
 		{"amp.BlobSource", "Class", 2},
 		{"amp.BlobSource", "State", 3},
@@ -58,6 +79,14 @@ func feedPins() []wirePin {
 		{"amp.BlobSourceState", "SourceIdle", 2},
 		{"amp.BlobSourceState", "SourceSetAside", 16},
 		{"amp.BlobSourceState", "SourceGone", 24},
+		{"amp.BlobProgress", "Feed", 26},
+		{"amp.BlobFeedMode", "FeedUnset", 0},
+		{"amp.BlobFeedMode", "FeedSnapshot", 1},
+		{"amp.BlobFeedMode", "FeedDelta", 2},
+		{"amp.BlobPieceState", "PieceHeld", 0},
+		{"amp.BlobPieceState", "PieceFailed", 1},
+		{"amp.BlobPieceState", "PieceShed", 2},
+		{"amp.BlobPullReason", "QueuedAtSource", 19},
 	}
 }
 

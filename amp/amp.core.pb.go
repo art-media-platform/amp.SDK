@@ -1568,6 +1568,107 @@ func (BlobPullReject) EnumDescriptor() ([]byte, []int) {
 	return file_amp_amp_core_proto_rawDescGZIP(), []int{25}
 }
 
+// BlobFeedMode is what a feed pin's observation carries.  A client applies a FeedDelta only when its Seq is one past the
+// last applied observation's, and otherwise ignores deltas until the next FeedSnapshot.  Not band-coded: read by name.
+type BlobFeedMode int32
+
+const (
+	BlobFeedMode_FeedUnset    BlobFeedMode = 0 // the pin did not ask for the feed: HaveBits whole, no Arrivals or Sources
+	BlobFeedMode_FeedSnapshot BlobFeedMode = 1 // HaveBits whole and every source; earlier deltas are void
+	BlobFeedMode_FeedDelta    BlobFeedMode = 2 // Arrivals since the previous observation and every source; no HaveBits
+)
+
+// Enum value maps for BlobFeedMode.
+var (
+	BlobFeedMode_name = map[int32]string{
+		0: "FeedUnset",
+		1: "FeedSnapshot",
+		2: "FeedDelta",
+	}
+	BlobFeedMode_value = map[string]int32{
+		"FeedUnset":    0,
+		"FeedSnapshot": 1,
+		"FeedDelta":    2,
+	}
+)
+
+func (x BlobFeedMode) Enum() *BlobFeedMode {
+	p := new(BlobFeedMode)
+	*p = x
+	return p
+}
+
+func (x BlobFeedMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BlobFeedMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_amp_amp_core_proto_enumTypes[26].Descriptor()
+}
+
+func (BlobFeedMode) Type() protoreflect.EnumType {
+	return &file_amp_amp_core_proto_enumTypes[26]
+}
+
+func (x BlobFeedMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BlobFeedMode.Descriptor instead.
+func (BlobFeedMode) EnumDescriptor() ([]byte, []int) {
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{26}
+}
+
+// BlobPieceState is what happened to a BlobArrival's pieces.  Not band-coded: read by name.
+type BlobPieceState int32
+
+const (
+	BlobPieceState_PieceHeld   BlobPieceState = 0 // verified and held
+	BlobPieceState_PieceFailed BlobPieceState = 1 // failed verification; the pieces stay missing and the slot is a suspect
+	BlobPieceState_PieceShed   BlobPieceState = 2 // held before, now evicted
+)
+
+// Enum value maps for BlobPieceState.
+var (
+	BlobPieceState_name = map[int32]string{
+		0: "PieceHeld",
+		1: "PieceFailed",
+		2: "PieceShed",
+	}
+	BlobPieceState_value = map[string]int32{
+		"PieceHeld":   0,
+		"PieceFailed": 1,
+		"PieceShed":   2,
+	}
+)
+
+func (x BlobPieceState) Enum() *BlobPieceState {
+	p := new(BlobPieceState)
+	*p = x
+	return p
+}
+
+func (x BlobPieceState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BlobPieceState) Descriptor() protoreflect.EnumDescriptor {
+	return file_amp_amp_core_proto_enumTypes[27].Descriptor()
+}
+
+func (BlobPieceState) Type() protoreflect.EnumType {
+	return &file_amp_amp_core_proto_enumTypes[27]
+}
+
+func (x BlobPieceState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BlobPieceState.Descriptor instead.
+func (BlobPieceState) EnumDescriptor() ([]byte, []int) {
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{27}
+}
+
 // BlobSourceState is a source's standing with this node's pull of one blob.  Band-coded like BlobPullState: waiting
 // 1–15, held 16–23, terminal 24–31 (std.BlobStateBandOf).
 type BlobSourceState int32
@@ -1609,11 +1710,11 @@ func (x BlobSourceState) String() string {
 }
 
 func (BlobSourceState) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[26].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[28].Descriptor()
 }
 
 func (BlobSourceState) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[26]
+	return &file_amp_amp_core_proto_enumTypes[28]
 }
 
 func (x BlobSourceState) Number() protoreflect.EnumNumber {
@@ -1622,7 +1723,7 @@ func (x BlobSourceState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobSourceState.Descriptor instead.
 func (BlobSourceState) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{26}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{28}
 }
 
 // BlobPullState is where a blob's pull stands.  Band-coded: waiting 1–15, held 16–23,
@@ -1675,11 +1776,11 @@ func (x BlobPullState) String() string {
 }
 
 func (BlobPullState) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[27].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[29].Descriptor()
 }
 
 func (BlobPullState) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[27]
+	return &file_amp_amp_core_proto_enumTypes[29]
 }
 
 func (x BlobPullState) Number() protoreflect.EnumNumber {
@@ -1688,7 +1789,7 @@ func (x BlobPullState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobPullState.Descriptor instead.
 func (BlobPullState) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{27}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{29}
 }
 
 // BlobReaderState is what the serving readers of a blob are doing.  Band-coded like
@@ -1729,11 +1830,11 @@ func (x BlobReaderState) String() string {
 }
 
 func (BlobReaderState) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[28].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[30].Descriptor()
 }
 
 func (BlobReaderState) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[28]
+	return &file_amp_amp_core_proto_enumTypes[30]
 }
 
 func (x BlobReaderState) Number() protoreflect.EnumNumber {
@@ -1742,7 +1843,7 @@ func (x BlobReaderState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobReaderState.Descriptor instead.
 func (BlobReaderState) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{28}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{30}
 }
 
 // BlobPullReason explains a held or terminal BlobPullState.  Band-coded like BlobPullState:
@@ -1754,6 +1855,7 @@ const (
 	BlobPullReason_NoPeer          BlobPullReason = 16 // no connected peer watches the planet
 	BlobPullReason_SourcesBusy     BlobPullReason = 17 // every peer watching the planet is busy with other spans or answered miss this round
 	BlobPullReason_MetaPending     BlobPullReason = 18 // the meta request is out and unanswered
+	BlobPullReason_QueuedAtSource  BlobPullReason = 19 // asks are out; each asked peer is still answering this node's earlier asks
 	BlobPullReason_OverCap         BlobPullReason = 24 // the declared stored length does not fit the Tier-1 cap
 	BlobPullReason_ContentMismatch BlobPullReason = 25 // the assembled bytes do not match BlobTag.UID (a lying encoder); never served
 	BlobPullReason_NoEpochKey      BlobPullReason = 26 // the requester holds no key for the blob's epoch
@@ -1768,6 +1870,7 @@ var (
 		16: "NoPeer",
 		17: "SourcesBusy",
 		18: "MetaPending",
+		19: "QueuedAtSource",
 		24: "OverCap",
 		25: "ContentMismatch",
 		26: "NoEpochKey",
@@ -1779,6 +1882,7 @@ var (
 		"NoPeer":          16,
 		"SourcesBusy":     17,
 		"MetaPending":     18,
+		"QueuedAtSource":  19,
 		"OverCap":         24,
 		"ContentMismatch": 25,
 		"NoEpochKey":      26,
@@ -1798,11 +1902,11 @@ func (x BlobPullReason) String() string {
 }
 
 func (BlobPullReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[29].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[31].Descriptor()
 }
 
 func (BlobPullReason) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[29]
+	return &file_amp_amp_core_proto_enumTypes[31]
 }
 
 func (x BlobPullReason) Number() protoreflect.EnumNumber {
@@ -1811,7 +1915,7 @@ func (x BlobPullReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobPullReason.Descriptor instead.
 func (BlobPullReason) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{29}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{31}
 }
 
 // BlobMetaState is where the blob's BlobMeta companion stands (SD-planet-storage.md §13.10).
@@ -1852,11 +1956,11 @@ func (x BlobMetaState) String() string {
 }
 
 func (BlobMetaState) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[30].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[32].Descriptor()
 }
 
 func (BlobMetaState) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[30]
+	return &file_amp_amp_core_proto_enumTypes[32]
 }
 
 func (x BlobMetaState) Number() protoreflect.EnumNumber {
@@ -1865,7 +1969,7 @@ func (x BlobMetaState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobMetaState.Descriptor instead.
 func (BlobMetaState) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{30}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{32}
 }
 
 // BlobSpanState is one in-flight span assignment's phase.  Not band-coded: read by name.
@@ -1902,11 +2006,11 @@ func (x BlobSpanState) String() string {
 }
 
 func (BlobSpanState) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[31].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[33].Descriptor()
 }
 
 func (BlobSpanState) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[31]
+	return &file_amp_amp_core_proto_enumTypes[33]
 }
 
 func (x BlobSpanState) Number() protoreflect.EnumNumber {
@@ -1915,7 +2019,7 @@ func (x BlobSpanState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobSpanState.Descriptor instead.
 func (BlobSpanState) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{31}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{33}
 }
 
 // BlobPieceUnit names the index space of a piece: a meta chunk, or a 4 KiB grain.  Not band-coded: read by name.
@@ -1953,11 +2057,11 @@ func (x BlobPieceUnit) String() string {
 }
 
 func (BlobPieceUnit) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[32].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[34].Descriptor()
 }
 
 func (BlobPieceUnit) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[32]
+	return &file_amp_amp_core_proto_enumTypes[34]
 }
 
 func (x BlobPieceUnit) Number() protoreflect.EnumNumber {
@@ -1966,7 +2070,7 @@ func (x BlobPieceUnit) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobPieceUnit.Descriptor instead.
 func (BlobPieceUnit) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{32}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{34}
 }
 
 // BlobSourceClass is the kind of link a source is reached over: a hint from its address, or declared by a carrier
@@ -2013,11 +2117,11 @@ func (x BlobSourceClass) String() string {
 }
 
 func (BlobSourceClass) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[33].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[35].Descriptor()
 }
 
 func (BlobSourceClass) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[33]
+	return &file_amp_amp_core_proto_enumTypes[35]
 }
 
 func (x BlobSourceClass) Number() protoreflect.EnumNumber {
@@ -2026,7 +2130,7 @@ func (x BlobSourceClass) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobSourceClass.Descriptor instead.
 func (BlobSourceClass) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{33}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{35}
 }
 
 // PlatformID identifies a build/install target.  Values mirror Unity's
@@ -2075,11 +2179,11 @@ func (x PlatformID) String() string {
 }
 
 func (PlatformID) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[34].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[36].Descriptor()
 }
 
 func (PlatformID) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[34]
+	return &file_amp_amp_core_proto_enumTypes[36]
 }
 
 func (x PlatformID) Number() protoreflect.EnumNumber {
@@ -2088,7 +2192,7 @@ func (x PlatformID) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PlatformID.Descriptor instead.
 func (PlatformID) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{34}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{36}
 }
 
 // TrustState is the three-state verdict for a NameService record's back-edge
@@ -2127,11 +2231,11 @@ func (x TrustState) String() string {
 }
 
 func (TrustState) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[35].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[37].Descriptor()
 }
 
 func (TrustState) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[35]
+	return &file_amp_amp_core_proto_enumTypes[37]
 }
 
 func (x TrustState) Number() protoreflect.EnumNumber {
@@ -2140,7 +2244,7 @@ func (x TrustState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TrustState.Descriptor instead.
 func (TrustState) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{35}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{37}
 }
 
 // LinkCap names one capability a node declares at the link handshake.  A receiver ignores a value it does not know; a
@@ -2197,11 +2301,11 @@ func (x LinkCap) String() string {
 }
 
 func (LinkCap) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[36].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[38].Descriptor()
 }
 
 func (LinkCap) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[36]
+	return &file_amp_amp_core_proto_enumTypes[38]
 }
 
 func (x LinkCap) Number() protoreflect.EnumNumber {
@@ -2210,7 +2314,7 @@ func (x LinkCap) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LinkCap.Descriptor instead.
 func (LinkCap) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{36}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{38}
 }
 
 // ArchiveMode is a peer's replication posture for a planet: how much of the
@@ -2248,11 +2352,11 @@ func (x ArchiveMode) String() string {
 }
 
 func (ArchiveMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[37].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[39].Descriptor()
 }
 
 func (ArchiveMode) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[37]
+	return &file_amp_amp_core_proto_enumTypes[39]
 }
 
 func (x ArchiveMode) Number() protoreflect.EnumNumber {
@@ -2261,7 +2365,7 @@ func (x ArchiveMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ArchiveMode.Descriptor instead.
 func (ArchiveMode) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{37}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{39}
 }
 
 // RefusalClass names why a peer refused an arriving TxMsg WITHOUT journaling it
@@ -2306,11 +2410,11 @@ func (x RefusalClass) String() string {
 }
 
 func (RefusalClass) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[38].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[40].Descriptor()
 }
 
 func (RefusalClass) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[38]
+	return &file_amp_amp_core_proto_enumTypes[40]
 }
 
 func (x RefusalClass) Number() protoreflect.EnumNumber {
@@ -2319,7 +2423,7 @@ func (x RefusalClass) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RefusalClass.Descriptor instead.
 func (RefusalClass) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{38}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{40}
 }
 
 // NetworkStatus is the OS's report on the device's network, which an embedding
@@ -2362,11 +2466,11 @@ func (x NetworkStatus) String() string {
 }
 
 func (NetworkStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_amp_amp_core_proto_enumTypes[39].Descriptor()
+	return file_amp_amp_core_proto_enumTypes[41].Descriptor()
 }
 
 func (NetworkStatus) Type() protoreflect.EnumType {
-	return &file_amp_amp_core_proto_enumTypes[39]
+	return &file_amp_amp_core_proto_enumTypes[41]
 }
 
 func (x NetworkStatus) Number() protoreflect.EnumNumber {
@@ -2375,7 +2479,7 @@ func (x NetworkStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NetworkStatus.Descriptor instead.
 func (NetworkStatus) EnumDescriptor() ([]byte, []int) {
-	return file_amp_amp_core_proto_rawDescGZIP(), []int{39}
+	return file_amp_amp_core_proto_rawDescGZIP(), []int{41}
 }
 
 // Tag is a versatile and lightweight way to fuse any URL, ID, precise
@@ -6975,8 +7079,10 @@ type BlobProgress struct {
 	HaveBits      []byte            `protobuf:"bytes,20,opt,name=HaveBits,proto3" json:"HaveBits,omitempty"` // one bit per chunk in index order, LSB-first within each byte
 	Active        []*BlobActiveSpan `protobuf:"bytes,21,rep,name=Active,proto3" json:"Active,omitempty"`     // span assignments in flight: non-superseded, non-lost
 	// Feed — pieces as they land and the sources they come from (SD-planet-storage.md §13.6).
-	Arrivals      []*BlobArrival `protobuf:"bytes,22,rep,name=Arrivals,proto3" json:"Arrivals,omitempty"` // pieces landed since the previous observation, oldest first; ≤ std.BlobProgress.DefaultArrivalsMax
-	Sources       []*BlobSource  `protobuf:"bytes,23,rep,name=Sources,proto3" json:"Sources,omitempty"`   // every source of this blob, by slot
+	Arrivals []*BlobArrival `protobuf:"bytes,22,rep,name=Arrivals,proto3" json:"Arrivals,omitempty"` // FeedDelta: pieces since the previous observation, oldest first; ≤ std.BlobProgress.DefaultArrivalsMax
+	Sources  []*BlobSource  `protobuf:"bytes,23,rep,name=Sources,proto3" json:"Sources,omitempty"`   // a feed pin's observation: every source of this blob, by slot
+	// 24, 25: free; held for Flow and Outbound (the holder's outbound stages)
+	Feed          BlobFeedMode `protobuf:"varint,26,opt,name=Feed,proto3,enum=amp.BlobFeedMode" json:"Feed,omitempty"` // FeedUnset on a pin that did not ask for the feed
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7165,14 +7271,22 @@ func (x *BlobProgress) GetSources() []*BlobSource {
 	return nil
 }
 
-// BlobArrival is a contiguous run of pieces that landed, from one source.  Field 4 is free, held for the arrival's
-// age; field 6 is free, held for the pieces' state (held, failed, shed); both are owed to astar.
+func (x *BlobProgress) GetFeed() BlobFeedMode {
+	if x != nil {
+		return x.Feed
+	}
+	return BlobFeedMode_FeedUnset
+}
+
+// BlobArrival is a contiguous run of pieces whose state changed, from one source.
 type BlobArrival struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Piece         uint64                 `protobuf:"varint,1,opt,name=Piece,proto3" json:"Piece,omitempty"`                      // first piece index, in Unit's index space
-	Count         uint32                 `protobuf:"varint,2,opt,name=Count,proto3" json:"Count,omitempty"`                      // contiguous pieces from Piece
-	Slot          uint32                 `protobuf:"varint,3,opt,name=Slot,proto3" json:"Slot,omitempty"`                        // the delivering source's BlobSource.Slot; 0 = this node
-	Unit          BlobPieceUnit          `protobuf:"varint,5,opt,name=Unit,proto3,enum=amp.BlobPieceUnit" json:"Unit,omitempty"` // the index space of Piece and Count (feed r1 emits Chunk)
+	Piece         uint64                 `protobuf:"varint,1,opt,name=Piece,proto3" json:"Piece,omitempty"`                         // first piece index, in Unit's index space
+	Count         uint32                 `protobuf:"varint,2,opt,name=Count,proto3" json:"Count,omitempty"`                         // contiguous pieces from Piece
+	Slot          uint32                 `protobuf:"varint,3,opt,name=Slot,proto3" json:"Slot,omitempty"`                           // the delivering source's BlobSource.Slot; 0 = this node
+	AgeMs         int64                  `protobuf:"varint,4,opt,name=AgeMs,proto3" json:"AgeMs,omitempty"`                         // ms before this observation was built that the run changed
+	Unit          BlobPieceUnit          `protobuf:"varint,5,opt,name=Unit,proto3,enum=amp.BlobPieceUnit" json:"Unit,omitempty"`    // the index space of Piece and Count (feed r1 emits Chunk)
+	State         BlobPieceState         `protobuf:"varint,6,opt,name=State,proto3,enum=amp.BlobPieceState" json:"State,omitempty"` // what happened to the run: held, failed verification, or shed
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7228,11 +7342,25 @@ func (x *BlobArrival) GetSlot() uint32 {
 	return 0
 }
 
+func (x *BlobArrival) GetAgeMs() int64 {
+	if x != nil {
+		return x.AgeMs
+	}
+	return 0
+}
+
 func (x *BlobArrival) GetUnit() BlobPieceUnit {
 	if x != nil {
 		return x.Unit
 	}
 	return BlobPieceUnit_PieceUnitUnset
+}
+
+func (x *BlobArrival) GetState() BlobPieceState {
+	if x != nil {
+		return x.State
+	}
+	return BlobPieceState_PieceHeld
 }
 
 // BlobSource is one source of a blob as this node sees it.  A slot keeps its number for the blob's life, so a viewer
@@ -10430,7 +10558,7 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\n" +
 	"LifetimeMs\x18\n" +
 	" \x01(\x03R\n" +
-	"LifetimeMs\"\xb8\x06\n" +
+	"LifetimeMs\"\xdf\x06\n" +
 	"\fBlobProgress\x12\x10\n" +
 	"\x03Seq\x18\x01 \x01(\x04R\x03Seq\x120\n" +
 	"\tPullState\x18\x02 \x01(\x0e2\x12.amp.BlobPullStateR\tPullState\x126\n" +
@@ -10462,12 +10590,15 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\bHaveBits\x18\x14 \x01(\fR\bHaveBits\x12+\n" +
 	"\x06Active\x18\x15 \x03(\v2\x13.amp.BlobActiveSpanR\x06Active\x12,\n" +
 	"\bArrivals\x18\x16 \x03(\v2\x10.amp.BlobArrivalR\bArrivals\x12)\n" +
-	"\aSources\x18\x17 \x03(\v2\x0f.amp.BlobSourceR\aSourcesJ\x04\b\v\x10\fR\aReadyMs\"u\n" +
+	"\aSources\x18\x17 \x03(\v2\x0f.amp.BlobSourceR\aSources\x12%\n" +
+	"\x04Feed\x18\x1a \x01(\x0e2\x11.amp.BlobFeedModeR\x04FeedJ\x04\b\v\x10\fR\aReadyMs\"\xb6\x01\n" +
 	"\vBlobArrival\x12\x14\n" +
 	"\x05Piece\x18\x01 \x01(\x04R\x05Piece\x12\x14\n" +
 	"\x05Count\x18\x02 \x01(\rR\x05Count\x12\x12\n" +
-	"\x04Slot\x18\x03 \x01(\rR\x04Slot\x12&\n" +
-	"\x04Unit\x18\x05 \x01(\x0e2\x12.amp.BlobPieceUnitR\x04Unit\"\xca\x01\n" +
+	"\x04Slot\x18\x03 \x01(\rR\x04Slot\x12\x14\n" +
+	"\x05AgeMs\x18\x04 \x01(\x03R\x05AgeMs\x12&\n" +
+	"\x04Unit\x18\x05 \x01(\x0e2\x12.amp.BlobPieceUnitR\x04Unit\x12)\n" +
+	"\x05State\x18\x06 \x01(\x0e2\x13.amp.BlobPieceStateR\x05State\"\xca\x01\n" +
 	"\n" +
 	"BlobSource\x12\x12\n" +
 	"\x04Slot\x18\x01 \x01(\rR\x04Slot\x12*\n" +
@@ -10907,7 +11038,15 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\vUnsupported\x10\a\x12\x0e\n" +
 	"\n" +
 	"BadRequest\x10\b\x12\f\n" +
-	"\bDeferred\x10\t*m\n" +
+	"\bDeferred\x10\t*>\n" +
+	"\fBlobFeedMode\x12\r\n" +
+	"\tFeedUnset\x10\x00\x12\x10\n" +
+	"\fFeedSnapshot\x10\x01\x12\r\n" +
+	"\tFeedDelta\x10\x02*?\n" +
+	"\x0eBlobPieceState\x12\r\n" +
+	"\tPieceHeld\x10\x00\x12\x0f\n" +
+	"\vPieceFailed\x10\x01\x12\r\n" +
+	"\tPieceShed\x10\x02*m\n" +
 	"\x0fBlobSourceState\x12\x14\n" +
 	"\x10SourceStateUnset\x10\x00\x12\x10\n" +
 	"\fSourceActive\x10\x01\x12\x0e\n" +
@@ -10931,13 +11070,14 @@ const file_amp_amp_core_proto_rawDesc = "" +
 	"\vReaderUnset\x10\x00\x12\f\n" +
 	"\bNoReader\x10\x01\x12\v\n" +
 	"\aReading\x10\x02\x12\f\n" +
-	"\bStarving\x10\x10*\xa1\x01\n" +
+	"\bStarving\x10\x10*\xb5\x01\n" +
 	"\x0eBlobPullReason\x12\x0f\n" +
 	"\vReasonUnset\x10\x00\x12\n" +
 	"\n" +
 	"\x06NoPeer\x10\x10\x12\x0f\n" +
 	"\vSourcesBusy\x10\x11\x12\x0f\n" +
-	"\vMetaPending\x10\x12\x12\v\n" +
+	"\vMetaPending\x10\x12\x12\x12\n" +
+	"\x0eQueuedAtSource\x10\x13\x12\v\n" +
 	"\aOverCap\x10\x18\x12\x13\n" +
 	"\x0fContentMismatch\x10\x19\x12\x0e\n" +
 	"\n" +
@@ -11021,7 +11161,7 @@ func file_amp_amp_core_proto_rawDescGZIP() []byte {
 	return file_amp_amp_core_proto_rawDescData
 }
 
-var file_amp_amp_core_proto_enumTypes = make([]protoimpl.EnumInfo, 40)
+var file_amp_amp_core_proto_enumTypes = make([]protoimpl.EnumInfo, 42)
 var file_amp_amp_core_proto_msgTypes = make([]protoimpl.MessageInfo, 77)
 var file_amp_amp_core_proto_goTypes = []any{
 	(UriScheme)(0),                  // 0: amp.UriScheme
@@ -11050,291 +11190,295 @@ var file_amp_amp_core_proto_goTypes = []any{
 	(BlobPullPriority)(0),           // 23: amp.BlobPullPriority
 	(BlobHaveMode)(0),               // 24: amp.BlobHaveMode
 	(BlobPullReject)(0),             // 25: amp.BlobPullReject
-	(BlobSourceState)(0),            // 26: amp.BlobSourceState
-	(BlobPullState)(0),              // 27: amp.BlobPullState
-	(BlobReaderState)(0),            // 28: amp.BlobReaderState
-	(BlobPullReason)(0),             // 29: amp.BlobPullReason
-	(BlobMetaState)(0),              // 30: amp.BlobMetaState
-	(BlobSpanState)(0),              // 31: amp.BlobSpanState
-	(BlobPieceUnit)(0),              // 32: amp.BlobPieceUnit
-	(BlobSourceClass)(0),            // 33: amp.BlobSourceClass
-	(PlatformID)(0),                 // 34: amp.PlatformID
-	(TrustState)(0),                 // 35: amp.TrustState
-	(LinkCap)(0),                    // 36: amp.LinkCap
-	(ArchiveMode)(0),                // 37: amp.ArchiveMode
-	(RefusalClass)(0),               // 38: amp.RefusalClass
-	(NetworkStatus)(0),              // 39: amp.NetworkStatus
-	(*Tag)(nil),                     // 40: amp.Tag
-	(*Tags)(nil),                    // 41: amp.Tags
-	(*Address)(nil),                 // 42: amp.Address
-	(*UIDRange)(nil),                // 43: amp.UIDRange
-	(*TxEnvelope)(nil),              // 44: amp.TxEnvelope
-	(*TxHeader)(nil),                // 45: amp.TxHeader
-	(*PinRequest)(nil),              // 46: amp.PinRequest
-	(*ItemSelector)(nil),            // 47: amp.ItemSelector
-	(*ItemSpan)(nil),                // 48: amp.ItemSpan
-	(*Login)(nil),                   // 49: amp.Login
-	(*LoginChallenge)(nil),          // 50: amp.LoginChallenge
-	(*LoginResponse)(nil),           // 51: amp.LoginResponse
-	(*LoginCheckpoint)(nil),         // 52: amp.LoginCheckpoint
-	(*BrandIdentity)(nil),           // 53: amp.BrandIdentity
-	(*BrandMark)(nil),               // 54: amp.BrandMark
-	(*VaultConfig)(nil),             // 55: amp.VaultConfig
-	(*PlanetCharter)(nil),           // 56: amp.PlanetCharter
-	(*EpochTerms)(nil),              // 57: amp.EpochTerms
-	(*PlanetEpoch)(nil),             // 58: amp.PlanetEpoch
-	(*CoSignature)(nil),             // 59: amp.CoSignature
-	(*PlanetOrigin)(nil),            // 60: amp.PlanetOrigin
-	(*EpochLink)(nil),               // 61: amp.EpochLink
-	(*WrappedKey)(nil),              // 62: amp.WrappedKey
-	(*MemberEpoch)(nil),             // 63: amp.MemberEpoch
-	(*AdmissionAct)(nil),            // 64: amp.AdmissionAct
-	(*AttrScope)(nil),               // 65: amp.AttrScope
-	(*AccessGrant)(nil),             // 66: amp.AccessGrant
-	(*AccessGrants)(nil),            // 67: amp.AccessGrants
-	(*ChannelEpoch)(nil),            // 68: amp.ChannelEpoch
-	(*NodeLogEntry)(nil),            // 69: amp.NodeLogEntry
-	(*NodeMessage)(nil),             // 70: amp.NodeMessage
-	(*Attestation)(nil),             // 71: amp.Attestation
-	(*Equivalence)(nil),             // 72: amp.Equivalence
-	(*Withdraw)(nil),                // 73: amp.Withdraw
-	(*PlanetInvite)(nil),            // 74: amp.PlanetInvite
-	(*PlanetInviteOp)(nil),          // 75: amp.PlanetInviteOp
-	(*PlanetInvitePolicy)(nil),      // 76: amp.PlanetInvitePolicy
-	(*PlanetInviteRedemption)(nil),  // 77: amp.PlanetInviteRedemption
-	(*BlobRef)(nil),                 // 78: amp.BlobRef
-	(*BlobMeta)(nil),                // 79: amp.BlobMeta
-	(*BlobPullRequest)(nil),         // 80: amp.BlobPullRequest
-	(*BlobProgress)(nil),            // 81: amp.BlobProgress
-	(*BlobArrival)(nil),             // 82: amp.BlobArrival
-	(*BlobSource)(nil),              // 83: amp.BlobSource
-	(*BlobActiveSpan)(nil),          // 84: amp.BlobActiveSpan
-	(*PlanetStorageOpts)(nil),       // 85: amp.PlanetStorageOpts
-	(*BlobEntry)(nil),               // 86: amp.BlobEntry
-	(*Artifact)(nil),                // 87: amp.Artifact
-	(*CodexManifest)(nil),           // 88: amp.CodexManifest
-	(*CodexHeader)(nil),             // 89: amp.CodexHeader
-	(*ChronicleCompactPoint)(nil),   // 90: amp.ChronicleCompactPoint
-	(*ChronicleCompactHistory)(nil), // 91: amp.ChronicleCompactHistory
-	(*ChronicleCompact)(nil),        // 92: amp.ChronicleCompact
-	(*ChronicleManifest)(nil),       // 93: amp.ChronicleManifest
-	(*ChronicleHeader)(nil),         // 94: amp.ChronicleHeader
-	(*AppTarget)(nil),               // 95: amp.AppTarget
-	(*AppLink)(nil),                 // 96: amp.AppLink
-	(*CrateRef)(nil),                // 97: amp.CrateRef
-	(*Brand)(nil),                   // 98: amp.Brand
-	(*VaultAddr)(nil),               // 99: amp.VaultAddr
-	(*NameServiceRecord)(nil),       // 100: amp.NameServiceRecord
-	(*FederationPeer)(nil),          // 101: amp.FederationPeer
-	(*FederationDirectory)(nil),     // 102: amp.FederationDirectory
-	(*LinkCapEntry)(nil),            // 103: amp.LinkCapEntry
-	(*LinkCaps)(nil),                // 104: amp.LinkCaps
-	(*BlobFrameExt)(nil),            // 105: amp.BlobFrameExt
-	(*SyncMsg)(nil),                 // 106: amp.SyncMsg
-	(*SyncHaveUpdate)(nil),          // 107: amp.SyncHaveUpdate
-	(*BlobPieceRange)(nil),          // 108: amp.BlobPieceRange
-	(*SyncWatchList)(nil),           // 109: amp.SyncWatchList
-	(*MemberVaultAttestation)(nil),  // 110: amp.MemberVaultAttestation
-	(*SyncPlanetStatus)(nil),        // 111: amp.SyncPlanetStatus
-	(*SyncRangeOffer)(nil),          // 112: amp.SyncRangeOffer
-	(*SyncRangeRequest)(nil),        // 113: amp.SyncRangeRequest
-	(*SyncTxRefused)(nil),           // 114: amp.SyncTxRefused
-	(*SyncNodeSpanRequest)(nil),     // 115: amp.SyncNodeSpanRequest
-	(*SyncNodeSpans)(nil),           // 116: amp.SyncNodeSpans
-	(*safe.KeyRef)(nil),             // 117: safe.KeyRef
-	(safe.HashKitID)(0),             // 118: safe.HashKitID
-	(*safe.EncryptedSymKey)(nil),    // 119: safe.EncryptedSymKey
-	(safe.KeyRole)(0),               // 120: safe.KeyRole
-	(*status.Status)(nil),           // 121: status.Status
-	(*safe.KeyPairRecord)(nil),      // 122: safe.KeyPairRecord
+	(BlobFeedMode)(0),               // 26: amp.BlobFeedMode
+	(BlobPieceState)(0),             // 27: amp.BlobPieceState
+	(BlobSourceState)(0),            // 28: amp.BlobSourceState
+	(BlobPullState)(0),              // 29: amp.BlobPullState
+	(BlobReaderState)(0),            // 30: amp.BlobReaderState
+	(BlobPullReason)(0),             // 31: amp.BlobPullReason
+	(BlobMetaState)(0),              // 32: amp.BlobMetaState
+	(BlobSpanState)(0),              // 33: amp.BlobSpanState
+	(BlobPieceUnit)(0),              // 34: amp.BlobPieceUnit
+	(BlobSourceClass)(0),            // 35: amp.BlobSourceClass
+	(PlatformID)(0),                 // 36: amp.PlatformID
+	(TrustState)(0),                 // 37: amp.TrustState
+	(LinkCap)(0),                    // 38: amp.LinkCap
+	(ArchiveMode)(0),                // 39: amp.ArchiveMode
+	(RefusalClass)(0),               // 40: amp.RefusalClass
+	(NetworkStatus)(0),              // 41: amp.NetworkStatus
+	(*Tag)(nil),                     // 42: amp.Tag
+	(*Tags)(nil),                    // 43: amp.Tags
+	(*Address)(nil),                 // 44: amp.Address
+	(*UIDRange)(nil),                // 45: amp.UIDRange
+	(*TxEnvelope)(nil),              // 46: amp.TxEnvelope
+	(*TxHeader)(nil),                // 47: amp.TxHeader
+	(*PinRequest)(nil),              // 48: amp.PinRequest
+	(*ItemSelector)(nil),            // 49: amp.ItemSelector
+	(*ItemSpan)(nil),                // 50: amp.ItemSpan
+	(*Login)(nil),                   // 51: amp.Login
+	(*LoginChallenge)(nil),          // 52: amp.LoginChallenge
+	(*LoginResponse)(nil),           // 53: amp.LoginResponse
+	(*LoginCheckpoint)(nil),         // 54: amp.LoginCheckpoint
+	(*BrandIdentity)(nil),           // 55: amp.BrandIdentity
+	(*BrandMark)(nil),               // 56: amp.BrandMark
+	(*VaultConfig)(nil),             // 57: amp.VaultConfig
+	(*PlanetCharter)(nil),           // 58: amp.PlanetCharter
+	(*EpochTerms)(nil),              // 59: amp.EpochTerms
+	(*PlanetEpoch)(nil),             // 60: amp.PlanetEpoch
+	(*CoSignature)(nil),             // 61: amp.CoSignature
+	(*PlanetOrigin)(nil),            // 62: amp.PlanetOrigin
+	(*EpochLink)(nil),               // 63: amp.EpochLink
+	(*WrappedKey)(nil),              // 64: amp.WrappedKey
+	(*MemberEpoch)(nil),             // 65: amp.MemberEpoch
+	(*AdmissionAct)(nil),            // 66: amp.AdmissionAct
+	(*AttrScope)(nil),               // 67: amp.AttrScope
+	(*AccessGrant)(nil),             // 68: amp.AccessGrant
+	(*AccessGrants)(nil),            // 69: amp.AccessGrants
+	(*ChannelEpoch)(nil),            // 70: amp.ChannelEpoch
+	(*NodeLogEntry)(nil),            // 71: amp.NodeLogEntry
+	(*NodeMessage)(nil),             // 72: amp.NodeMessage
+	(*Attestation)(nil),             // 73: amp.Attestation
+	(*Equivalence)(nil),             // 74: amp.Equivalence
+	(*Withdraw)(nil),                // 75: amp.Withdraw
+	(*PlanetInvite)(nil),            // 76: amp.PlanetInvite
+	(*PlanetInviteOp)(nil),          // 77: amp.PlanetInviteOp
+	(*PlanetInvitePolicy)(nil),      // 78: amp.PlanetInvitePolicy
+	(*PlanetInviteRedemption)(nil),  // 79: amp.PlanetInviteRedemption
+	(*BlobRef)(nil),                 // 80: amp.BlobRef
+	(*BlobMeta)(nil),                // 81: amp.BlobMeta
+	(*BlobPullRequest)(nil),         // 82: amp.BlobPullRequest
+	(*BlobProgress)(nil),            // 83: amp.BlobProgress
+	(*BlobArrival)(nil),             // 84: amp.BlobArrival
+	(*BlobSource)(nil),              // 85: amp.BlobSource
+	(*BlobActiveSpan)(nil),          // 86: amp.BlobActiveSpan
+	(*PlanetStorageOpts)(nil),       // 87: amp.PlanetStorageOpts
+	(*BlobEntry)(nil),               // 88: amp.BlobEntry
+	(*Artifact)(nil),                // 89: amp.Artifact
+	(*CodexManifest)(nil),           // 90: amp.CodexManifest
+	(*CodexHeader)(nil),             // 91: amp.CodexHeader
+	(*ChronicleCompactPoint)(nil),   // 92: amp.ChronicleCompactPoint
+	(*ChronicleCompactHistory)(nil), // 93: amp.ChronicleCompactHistory
+	(*ChronicleCompact)(nil),        // 94: amp.ChronicleCompact
+	(*ChronicleManifest)(nil),       // 95: amp.ChronicleManifest
+	(*ChronicleHeader)(nil),         // 96: amp.ChronicleHeader
+	(*AppTarget)(nil),               // 97: amp.AppTarget
+	(*AppLink)(nil),                 // 98: amp.AppLink
+	(*CrateRef)(nil),                // 99: amp.CrateRef
+	(*Brand)(nil),                   // 100: amp.Brand
+	(*VaultAddr)(nil),               // 101: amp.VaultAddr
+	(*NameServiceRecord)(nil),       // 102: amp.NameServiceRecord
+	(*FederationPeer)(nil),          // 103: amp.FederationPeer
+	(*FederationDirectory)(nil),     // 104: amp.FederationDirectory
+	(*LinkCapEntry)(nil),            // 105: amp.LinkCapEntry
+	(*LinkCaps)(nil),                // 106: amp.LinkCaps
+	(*BlobFrameExt)(nil),            // 107: amp.BlobFrameExt
+	(*SyncMsg)(nil),                 // 108: amp.SyncMsg
+	(*SyncHaveUpdate)(nil),          // 109: amp.SyncHaveUpdate
+	(*BlobPieceRange)(nil),          // 110: amp.BlobPieceRange
+	(*SyncWatchList)(nil),           // 111: amp.SyncWatchList
+	(*MemberVaultAttestation)(nil),  // 112: amp.MemberVaultAttestation
+	(*SyncPlanetStatus)(nil),        // 113: amp.SyncPlanetStatus
+	(*SyncRangeOffer)(nil),          // 114: amp.SyncRangeOffer
+	(*SyncRangeRequest)(nil),        // 115: amp.SyncRangeRequest
+	(*SyncTxRefused)(nil),           // 116: amp.SyncTxRefused
+	(*SyncNodeSpanRequest)(nil),     // 117: amp.SyncNodeSpanRequest
+	(*SyncNodeSpans)(nil),           // 118: amp.SyncNodeSpans
+	(*safe.KeyRef)(nil),             // 119: safe.KeyRef
+	(safe.HashKitID)(0),             // 120: safe.HashKitID
+	(*safe.EncryptedSymKey)(nil),    // 121: safe.EncryptedSymKey
+	(safe.KeyRole)(0),               // 122: safe.KeyRole
+	(*status.Status)(nil),           // 123: status.Status
+	(*safe.KeyPairRecord)(nil),      // 124: safe.KeyPairRecord
 }
 var file_amp_amp_core_proto_depIdxs = []int32{
 	1,   // 0: amp.Tag.Units:type_name -> amp.Units
-	40,  // 1: amp.Tags.Head:type_name -> amp.Tag
-	40,  // 2: amp.Tags.SubTags:type_name -> amp.Tag
-	41,  // 3: amp.Tags.Children:type_name -> amp.Tags
+	42,  // 1: amp.Tags.Head:type_name -> amp.Tag
+	42,  // 2: amp.Tags.SubTags:type_name -> amp.Tag
+	43,  // 3: amp.Tags.Children:type_name -> amp.Tags
 	5,   // 4: amp.TxHeader.Status:type_name -> amp.PinStatus
-	46,  // 5: amp.TxHeader.Request:type_name -> amp.PinRequest
+	48,  // 5: amp.TxHeader.Request:type_name -> amp.PinRequest
 	6,   // 6: amp.PinRequest.Mode:type_name -> amp.PinMode
-	47,  // 7: amp.PinRequest.Selector:type_name -> amp.ItemSelector
-	48,  // 8: amp.ItemSelector.Spans:type_name -> amp.ItemSpan
-	40,  // 9: amp.Login.Member:type_name -> amp.Tag
-	40,  // 10: amp.Login.Planet:type_name -> amp.Tag
-	40,  // 11: amp.Login.Device:type_name -> amp.Tag
-	52,  // 12: amp.Login.Checkpoint:type_name -> amp.LoginCheckpoint
-	117, // 13: amp.Login.SigningKey:type_name -> safe.KeyRef
-	40,  // 14: amp.BrandIdentity.NamedBy:type_name -> amp.Tag
-	53,  // 15: amp.BrandMark.Identity:type_name -> amp.BrandIdentity
-	41,  // 16: amp.BrandMark.Glyphs:type_name -> amp.Tags
-	99,  // 17: amp.VaultConfig.VaultAddrs:type_name -> amp.VaultAddr
-	40,  // 18: amp.PlanetCharter.PlanetID:type_name -> amp.Tag
-	40,  // 19: amp.PlanetCharter.GenesisEpoch:type_name -> amp.Tag
-	40,  // 20: amp.PlanetCharter.ParentPlanet:type_name -> amp.Tag
-	60,  // 21: amp.PlanetCharter.Origin:type_name -> amp.PlanetOrigin
+	49,  // 7: amp.PinRequest.Selector:type_name -> amp.ItemSelector
+	50,  // 8: amp.ItemSelector.Spans:type_name -> amp.ItemSpan
+	42,  // 9: amp.Login.Member:type_name -> amp.Tag
+	42,  // 10: amp.Login.Planet:type_name -> amp.Tag
+	42,  // 11: amp.Login.Device:type_name -> amp.Tag
+	54,  // 12: amp.Login.Checkpoint:type_name -> amp.LoginCheckpoint
+	119, // 13: amp.Login.SigningKey:type_name -> safe.KeyRef
+	42,  // 14: amp.BrandIdentity.NamedBy:type_name -> amp.Tag
+	55,  // 15: amp.BrandMark.Identity:type_name -> amp.BrandIdentity
+	43,  // 16: amp.BrandMark.Glyphs:type_name -> amp.Tags
+	101, // 17: amp.VaultConfig.VaultAddrs:type_name -> amp.VaultAddr
+	42,  // 18: amp.PlanetCharter.PlanetID:type_name -> amp.Tag
+	42,  // 19: amp.PlanetCharter.GenesisEpoch:type_name -> amp.Tag
+	42,  // 20: amp.PlanetCharter.ParentPlanet:type_name -> amp.Tag
+	62,  // 21: amp.PlanetCharter.Origin:type_name -> amp.PlanetOrigin
 	11,  // 22: amp.PlanetCharter.Privacy:type_name -> amp.PrivacyMode
-	41,  // 23: amp.PlanetCharter.Declaration:type_name -> amp.Tags
-	40,  // 24: amp.PlanetCharter.Founders:type_name -> amp.Tag
+	43,  // 23: amp.PlanetCharter.Declaration:type_name -> amp.Tags
+	42,  // 24: amp.PlanetCharter.Founders:type_name -> amp.Tag
 	12,  // 25: amp.PlanetCharter.RequiredFeatures:type_name -> amp.CharterFeature
-	40,  // 26: amp.EpochTerms.EpochTag:type_name -> amp.Tag
-	40,  // 27: amp.EpochTerms.PreviousEpoch:type_name -> amp.Tag
-	118, // 28: amp.EpochTerms.HashKit:type_name -> safe.HashKitID
-	54,  // 29: amp.EpochTerms.Mark:type_name -> amp.BrandMark
-	40,  // 30: amp.EpochTerms.Foyer:type_name -> amp.Tag
-	40,  // 31: amp.EpochTerms.Index:type_name -> amp.Tag
-	40,  // 32: amp.EpochTerms.GovernanceGroup:type_name -> amp.Tag
+	42,  // 26: amp.EpochTerms.EpochTag:type_name -> amp.Tag
+	42,  // 27: amp.EpochTerms.PreviousEpoch:type_name -> amp.Tag
+	120, // 28: amp.EpochTerms.HashKit:type_name -> safe.HashKitID
+	56,  // 29: amp.EpochTerms.Mark:type_name -> amp.BrandMark
+	42,  // 30: amp.EpochTerms.Foyer:type_name -> amp.Tag
+	42,  // 31: amp.EpochTerms.Index:type_name -> amp.Tag
+	42,  // 32: amp.EpochTerms.GovernanceGroup:type_name -> amp.Tag
 	8,   // 33: amp.EpochTerms.Seal:type_name -> amp.SealState
 	9,   // 34: amp.EpochTerms.Admission:type_name -> amp.MemberAdmission
-	42,  // 35: amp.EpochTerms.CodexEdition:type_name -> amp.Address
-	55,  // 36: amp.EpochTerms.VaultConfig:type_name -> amp.VaultConfig
-	40,  // 37: amp.EpochTerms.LicenseClass:type_name -> amp.Tag
-	40,  // 38: amp.EpochTerms.ContentSealedSince:type_name -> amp.Tag
+	44,  // 35: amp.EpochTerms.CodexEdition:type_name -> amp.Address
+	57,  // 36: amp.EpochTerms.VaultConfig:type_name -> amp.VaultConfig
+	42,  // 37: amp.EpochTerms.LicenseClass:type_name -> amp.Tag
+	42,  // 38: amp.EpochTerms.ContentSealedSince:type_name -> amp.Tag
 	10,  // 39: amp.EpochTerms.DelegatedAdmission:type_name -> amp.DelegatedAdmission
-	40,  // 40: amp.PlanetEpoch.EpochTag:type_name -> amp.Tag
-	59,  // 41: amp.PlanetEpoch.Signatures:type_name -> amp.CoSignature
-	59,  // 42: amp.PlanetEpoch.Witnesses:type_name -> amp.CoSignature
-	40,  // 43: amp.CoSignature.MemberTag:type_name -> amp.Tag
-	40,  // 44: amp.PlanetOrigin.FromPlanet:type_name -> amp.Tag
-	40,  // 45: amp.PlanetOrigin.FromEpoch:type_name -> amp.Tag
-	40,  // 46: amp.EpochLink.FromEpoch:type_name -> amp.Tag
-	40,  // 47: amp.EpochLink.ToEpoch:type_name -> amp.Tag
-	119, // 48: amp.EpochLink.Box:type_name -> safe.EncryptedSymKey
-	120, // 49: amp.WrappedKey.Role:type_name -> safe.KeyRole
-	40,  // 50: amp.MemberEpoch.MemberTag:type_name -> amp.Tag
-	40,  // 51: amp.MemberEpoch.Node:type_name -> amp.Tag
-	40,  // 52: amp.MemberEpoch.Epoch:type_name -> amp.Tag
-	62,  // 53: amp.MemberEpoch.WrappedKeys:type_name -> amp.WrappedKey
+	42,  // 40: amp.PlanetEpoch.EpochTag:type_name -> amp.Tag
+	61,  // 41: amp.PlanetEpoch.Signatures:type_name -> amp.CoSignature
+	61,  // 42: amp.PlanetEpoch.Witnesses:type_name -> amp.CoSignature
+	42,  // 43: amp.CoSignature.MemberTag:type_name -> amp.Tag
+	42,  // 44: amp.PlanetOrigin.FromPlanet:type_name -> amp.Tag
+	42,  // 45: amp.PlanetOrigin.FromEpoch:type_name -> amp.Tag
+	42,  // 46: amp.EpochLink.FromEpoch:type_name -> amp.Tag
+	42,  // 47: amp.EpochLink.ToEpoch:type_name -> amp.Tag
+	121, // 48: amp.EpochLink.Box:type_name -> safe.EncryptedSymKey
+	122, // 49: amp.WrappedKey.Role:type_name -> safe.KeyRole
+	42,  // 50: amp.MemberEpoch.MemberTag:type_name -> amp.Tag
+	42,  // 51: amp.MemberEpoch.Node:type_name -> amp.Tag
+	42,  // 52: amp.MemberEpoch.Epoch:type_name -> amp.Tag
+	64,  // 53: amp.MemberEpoch.WrappedKeys:type_name -> amp.WrappedKey
 	13,  // 54: amp.MemberEpoch.Status:type_name -> amp.MemberStatus
-	117, // 55: amp.MemberEpoch.SigningKey:type_name -> safe.KeyRef
-	117, // 56: amp.MemberEpoch.EncryptKey:type_name -> safe.KeyRef
-	42,  // 57: amp.MemberEpoch.Cites:type_name -> amp.Address
-	40,  // 58: amp.MemberEpoch.Kind:type_name -> amp.Tag
-	42,  // 59: amp.MemberEpoch.ContinuesFrom:type_name -> amp.Address
-	59,  // 60: amp.MemberEpoch.ReKey:type_name -> amp.CoSignature
-	117, // 61: amp.MemberEpoch.ReKeyPrior:type_name -> safe.KeyRef
-	64,  // 62: amp.MemberEpoch.AdmissionAct:type_name -> amp.AdmissionAct
-	59,  // 63: amp.MemberEpoch.StatusQuorum:type_name -> amp.CoSignature
-	42,  // 64: amp.AdmissionAct.Redemption:type_name -> amp.Address
-	42,  // 65: amp.AdmissionAct.Policy:type_name -> amp.Address
-	40,  // 66: amp.AccessGrant.MemberTag:type_name -> amp.Tag
+	119, // 55: amp.MemberEpoch.SigningKey:type_name -> safe.KeyRef
+	119, // 56: amp.MemberEpoch.EncryptKey:type_name -> safe.KeyRef
+	44,  // 57: amp.MemberEpoch.Cites:type_name -> amp.Address
+	42,  // 58: amp.MemberEpoch.Kind:type_name -> amp.Tag
+	44,  // 59: amp.MemberEpoch.ContinuesFrom:type_name -> amp.Address
+	61,  // 60: amp.MemberEpoch.ReKey:type_name -> amp.CoSignature
+	119, // 61: amp.MemberEpoch.ReKeyPrior:type_name -> safe.KeyRef
+	66,  // 62: amp.MemberEpoch.AdmissionAct:type_name -> amp.AdmissionAct
+	61,  // 63: amp.MemberEpoch.StatusQuorum:type_name -> amp.CoSignature
+	44,  // 64: amp.AdmissionAct.Redemption:type_name -> amp.Address
+	44,  // 65: amp.AdmissionAct.Policy:type_name -> amp.Address
+	42,  // 66: amp.AccessGrant.MemberTag:type_name -> amp.Tag
 	14,  // 67: amp.AccessGrant.Access:type_name -> amp.Access
 	15,  // 68: amp.AccessGrant.Capabilities:type_name -> amp.WatchdogCapability
-	65,  // 69: amp.AccessGrant.Scopes:type_name -> amp.AttrScope
-	66,  // 70: amp.AccessGrants.Grants:type_name -> amp.AccessGrant
-	40,  // 71: amp.ChannelEpoch.Channel:type_name -> amp.Tag
-	40,  // 72: amp.ChannelEpoch.Parent:type_name -> amp.Tag
-	40,  // 73: amp.ChannelEpoch.ChType:type_name -> amp.Tag
+	67,  // 69: amp.AccessGrant.Scopes:type_name -> amp.AttrScope
+	68,  // 70: amp.AccessGrants.Grants:type_name -> amp.AccessGrant
+	42,  // 71: amp.ChannelEpoch.Channel:type_name -> amp.Tag
+	42,  // 72: amp.ChannelEpoch.Parent:type_name -> amp.Tag
+	42,  // 73: amp.ChannelEpoch.ChType:type_name -> amp.Tag
 	16,  // 74: amp.ChannelEpoch.ContentPolicy:type_name -> amp.ContentPolicy
-	67,  // 75: amp.ChannelEpoch.MemberGrants:type_name -> amp.AccessGrants
-	67,  // 76: amp.ChannelEpoch.DefaultGrants:type_name -> amp.AccessGrants
-	42,  // 77: amp.ChannelEpoch.Cites:type_name -> amp.Address
-	121, // 78: amp.NodeLogEntry.Status:type_name -> status.Status
-	40,  // 79: amp.NodeLogEntry.Body:type_name -> amp.Tag
-	40,  // 80: amp.NodeLogEntry.Recipients:type_name -> amp.Tag
-	121, // 81: amp.NodeMessage.Status:type_name -> status.Status
-	40,  // 82: amp.NodeMessage.Body:type_name -> amp.Tag
-	40,  // 83: amp.NodeMessage.Recipients:type_name -> amp.Tag
-	40,  // 84: amp.Attestation.Subject:type_name -> amp.Tag
+	69,  // 75: amp.ChannelEpoch.MemberGrants:type_name -> amp.AccessGrants
+	69,  // 76: amp.ChannelEpoch.DefaultGrants:type_name -> amp.AccessGrants
+	44,  // 77: amp.ChannelEpoch.Cites:type_name -> amp.Address
+	123, // 78: amp.NodeLogEntry.Status:type_name -> status.Status
+	42,  // 79: amp.NodeLogEntry.Body:type_name -> amp.Tag
+	42,  // 80: amp.NodeLogEntry.Recipients:type_name -> amp.Tag
+	123, // 81: amp.NodeMessage.Status:type_name -> status.Status
+	42,  // 82: amp.NodeMessage.Body:type_name -> amp.Tag
+	42,  // 83: amp.NodeMessage.Recipients:type_name -> amp.Tag
+	42,  // 84: amp.Attestation.Subject:type_name -> amp.Tag
 	17,  // 85: amp.Attestation.Type:type_name -> amp.AttestationType
-	40,  // 86: amp.Attestation.ObserverID:type_name -> amp.Tag
-	40,  // 87: amp.Attestation.Modality:type_name -> amp.Tag
-	40,  // 88: amp.Equivalence.LeftAddress:type_name -> amp.Tag
-	40,  // 89: amp.Equivalence.RightAddress:type_name -> amp.Tag
-	40,  // 90: amp.Equivalence.Context:type_name -> amp.Tag
-	40,  // 91: amp.Equivalence.Strength:type_name -> amp.Tag
-	40,  // 92: amp.Withdraw.Subject:type_name -> amp.Tag
-	42,  // 93: amp.Withdraw.Withdrawn:type_name -> amp.Address
+	42,  // 86: amp.Attestation.ObserverID:type_name -> amp.Tag
+	42,  // 87: amp.Attestation.Modality:type_name -> amp.Tag
+	42,  // 88: amp.Equivalence.LeftAddress:type_name -> amp.Tag
+	42,  // 89: amp.Equivalence.RightAddress:type_name -> amp.Tag
+	42,  // 90: amp.Equivalence.Context:type_name -> amp.Tag
+	42,  // 91: amp.Equivalence.Strength:type_name -> amp.Tag
+	42,  // 92: amp.Withdraw.Subject:type_name -> amp.Tag
+	44,  // 93: amp.Withdraw.Withdrawn:type_name -> amp.Address
 	18,  // 94: amp.Withdraw.Reason:type_name -> amp.WithdrawReason
-	42,  // 95: amp.Withdraw.Delegation:type_name -> amp.Address
-	40,  // 96: amp.PlanetInvite.PlanetTag:type_name -> amp.Tag
-	40,  // 97: amp.PlanetInvite.EpochTag:type_name -> amp.Tag
-	40,  // 98: amp.PlanetInvite.MemberTag:type_name -> amp.Tag
-	122, // 99: amp.PlanetInvite.TempKey:type_name -> safe.KeyPairRecord
-	99,  // 100: amp.PlanetInvite.VaultAddrs:type_name -> amp.VaultAddr
-	119, // 101: amp.PlanetInvite.EpochKey:type_name -> safe.EncryptedSymKey
+	44,  // 95: amp.Withdraw.Delegation:type_name -> amp.Address
+	42,  // 96: amp.PlanetInvite.PlanetTag:type_name -> amp.Tag
+	42,  // 97: amp.PlanetInvite.EpochTag:type_name -> amp.Tag
+	42,  // 98: amp.PlanetInvite.MemberTag:type_name -> amp.Tag
+	124, // 99: amp.PlanetInvite.TempKey:type_name -> safe.KeyPairRecord
+	101, // 100: amp.PlanetInvite.VaultAddrs:type_name -> amp.VaultAddr
+	121, // 101: amp.PlanetInvite.EpochKey:type_name -> safe.EncryptedSymKey
 	14,  // 102: amp.PlanetInvite.GrantedAccess:type_name -> amp.Access
-	122, // 103: amp.PlanetInvite.RedeemKey:type_name -> safe.KeyPairRecord
-	118, // 104: amp.PlanetInvite.HashKitID:type_name -> safe.HashKitID
-	40,  // 105: amp.PlanetInviteOp.PlanetTag:type_name -> amp.Tag
+	124, // 103: amp.PlanetInvite.RedeemKey:type_name -> safe.KeyPairRecord
+	120, // 104: amp.PlanetInvite.HashKitID:type_name -> safe.HashKitID
+	42,  // 105: amp.PlanetInviteOp.PlanetTag:type_name -> amp.Tag
 	14,  // 106: amp.PlanetInviteOp.GrantedAccess:type_name -> amp.Access
 	19,  // 107: amp.PlanetInviteOp.JoinState:type_name -> amp.JoinState
 	14,  // 108: amp.PlanetInvitePolicy.GrantedAccess:type_name -> amp.Access
 	20,  // 109: amp.PlanetInvitePolicy.Status:type_name -> amp.InviteStatus
-	117, // 110: amp.PlanetInvitePolicy.RedeemKey:type_name -> safe.KeyRef
+	119, // 110: amp.PlanetInvitePolicy.RedeemKey:type_name -> safe.KeyRef
 	14,  // 111: amp.PlanetInviteRedemption.GrantedAccess:type_name -> amp.Access
-	117, // 112: amp.PlanetInviteRedemption.MemberSigningKey:type_name -> safe.KeyRef
-	118, // 113: amp.BlobRef.HashKitID:type_name -> safe.HashKitID
-	40,  // 114: amp.BlobRef.AssetTag:type_name -> amp.Tag
-	40,  // 115: amp.BlobRef.BlobTag:type_name -> amp.Tag
+	119, // 112: amp.PlanetInviteRedemption.MemberSigningKey:type_name -> safe.KeyRef
+	120, // 113: amp.BlobRef.HashKitID:type_name -> safe.HashKitID
+	42,  // 114: amp.BlobRef.AssetTag:type_name -> amp.Tag
+	42,  // 115: amp.BlobRef.BlobTag:type_name -> amp.Tag
 	21,  // 116: amp.BlobMeta.Form:type_name -> amp.BlobMetaForm
-	78,  // 117: amp.BlobPullRequest.Ref:type_name -> amp.BlobRef
+	80,  // 117: amp.BlobPullRequest.Ref:type_name -> amp.BlobRef
 	22,  // 118: amp.BlobPullRequest.Kind:type_name -> amp.BlobPullKind
 	23,  // 119: amp.BlobPullRequest.Priority:type_name -> amp.BlobPullPriority
 	24,  // 120: amp.BlobPullRequest.HaveMode:type_name -> amp.BlobHaveMode
-	27,  // 121: amp.BlobProgress.PullState:type_name -> amp.BlobPullState
-	28,  // 122: amp.BlobProgress.ReaderState:type_name -> amp.BlobReaderState
-	29,  // 123: amp.BlobProgress.Reason:type_name -> amp.BlobPullReason
-	30,  // 124: amp.BlobProgress.MetaState:type_name -> amp.BlobMetaState
-	84,  // 125: amp.BlobProgress.Active:type_name -> amp.BlobActiveSpan
-	82,  // 126: amp.BlobProgress.Arrivals:type_name -> amp.BlobArrival
-	83,  // 127: amp.BlobProgress.Sources:type_name -> amp.BlobSource
-	32,  // 128: amp.BlobArrival.Unit:type_name -> amp.BlobPieceUnit
-	33,  // 129: amp.BlobSource.Class:type_name -> amp.BlobSourceClass
-	26,  // 130: amp.BlobSource.State:type_name -> amp.BlobSourceState
-	31,  // 131: amp.BlobActiveSpan.State:type_name -> amp.BlobSpanState
-	118, // 132: amp.BlobEntry.HashKitID:type_name -> safe.HashKitID
-	78,  // 133: amp.Artifact.BlobValue:type_name -> amp.BlobRef
-	40,  // 134: amp.CodexManifest.AttributeKinds:type_name -> amp.Tag
-	40,  // 135: amp.CodexHeader.SourcePlanet:type_name -> amp.Tag
-	40,  // 136: amp.CodexHeader.SourceEpoch:type_name -> amp.Tag
-	60,  // 137: amp.CodexHeader.Origin:type_name -> amp.PlanetOrigin
-	88,  // 138: amp.CodexHeader.Manifest:type_name -> amp.CodexManifest
-	118, // 139: amp.CodexHeader.DigestHashKit:type_name -> safe.HashKitID
-	90,  // 140: amp.ChronicleCompactHistory.Points:type_name -> amp.ChronicleCompactPoint
-	40,  // 141: amp.ChronicleHeader.SourcePlanet:type_name -> amp.Tag
-	40,  // 142: amp.ChronicleHeader.SourceEpoch:type_name -> amp.Tag
-	43,  // 143: amp.ChronicleHeader.Range:type_name -> amp.UIDRange
-	91,  // 144: amp.ChronicleHeader.CompactHistory:type_name -> amp.ChronicleCompactHistory
-	118, // 145: amp.ChronicleHeader.DigestHashKit:type_name -> safe.HashKitID
-	93,  // 146: amp.ChronicleHeader.Manifest:type_name -> amp.ChronicleManifest
-	34,  // 147: amp.AppTarget.Platform:type_name -> amp.PlatformID
-	53,  // 148: amp.Brand.Identity:type_name -> amp.BrandIdentity
-	95,  // 149: amp.Brand.Targets:type_name -> amp.AppTarget
-	96,  // 150: amp.Brand.Links:type_name -> amp.AppLink
-	97,  // 151: amp.Brand.BundledCrates:type_name -> amp.CrateRef
-	40,  // 152: amp.Brand.TemplateSet:type_name -> amp.Tag
-	101, // 153: amp.Brand.DefaultPlanets:type_name -> amp.FederationPeer
-	40,  // 154: amp.NameServiceRecord.PlanetID:type_name -> amp.Tag
-	42,  // 155: amp.NameServiceRecord.BrandAddr:type_name -> amp.Address
-	98,  // 156: amp.NameServiceRecord.BrandSnapshot:type_name -> amp.Brand
-	99,  // 157: amp.NameServiceRecord.VaultAddrs:type_name -> amp.VaultAddr
-	40,  // 158: amp.NameServiceRecord.RegisteredAt:type_name -> amp.Tag
-	40,  // 159: amp.NameServiceRecord.RegisteredBy:type_name -> amp.Tag
-	40,  // 160: amp.FederationPeer.FederationID:type_name -> amp.Tag
-	99,  // 161: amp.FederationPeer.VaultAddrs:type_name -> amp.VaultAddr
-	101, // 162: amp.FederationDirectory.Peers:type_name -> amp.FederationPeer
-	36,  // 163: amp.LinkCapEntry.Cap:type_name -> amp.LinkCap
-	103, // 164: amp.LinkCaps.Entries:type_name -> amp.LinkCapEntry
-	109, // 165: amp.SyncMsg.WatchList:type_name -> amp.SyncWatchList
-	112, // 166: amp.SyncMsg.RangeOffer:type_name -> amp.SyncRangeOffer
-	113, // 167: amp.SyncMsg.RangeRequest:type_name -> amp.SyncRangeRequest
-	115, // 168: amp.SyncMsg.NodeSpanRequest:type_name -> amp.SyncNodeSpanRequest
-	116, // 169: amp.SyncMsg.NodeSpans:type_name -> amp.SyncNodeSpans
-	114, // 170: amp.SyncMsg.TxRefused:type_name -> amp.SyncTxRefused
-	107, // 171: amp.SyncMsg.HaveUpdate:type_name -> amp.SyncHaveUpdate
-	32,  // 172: amp.SyncHaveUpdate.Unit:type_name -> amp.BlobPieceUnit
-	108, // 173: amp.SyncHaveUpdate.Held:type_name -> amp.BlobPieceRange
-	108, // 174: amp.SyncHaveUpdate.Shed:type_name -> amp.BlobPieceRange
-	111, // 175: amp.SyncWatchList.Planets:type_name -> amp.SyncPlanetStatus
-	110, // 176: amp.SyncWatchList.Attestations:type_name -> amp.MemberVaultAttestation
-	43,  // 177: amp.SyncPlanetStatus.Held:type_name -> amp.UIDRange
-	37,  // 178: amp.SyncPlanetStatus.ArchiveMode:type_name -> amp.ArchiveMode
-	38,  // 179: amp.SyncTxRefused.Class:type_name -> amp.RefusalClass
-	43,  // 180: amp.SyncNodeSpans.Spans:type_name -> amp.UIDRange
-	181, // [181:181] is the sub-list for method output_type
-	181, // [181:181] is the sub-list for method input_type
-	181, // [181:181] is the sub-list for extension type_name
-	181, // [181:181] is the sub-list for extension extendee
-	0,   // [0:181] is the sub-list for field type_name
+	29,  // 121: amp.BlobProgress.PullState:type_name -> amp.BlobPullState
+	30,  // 122: amp.BlobProgress.ReaderState:type_name -> amp.BlobReaderState
+	31,  // 123: amp.BlobProgress.Reason:type_name -> amp.BlobPullReason
+	32,  // 124: amp.BlobProgress.MetaState:type_name -> amp.BlobMetaState
+	86,  // 125: amp.BlobProgress.Active:type_name -> amp.BlobActiveSpan
+	84,  // 126: amp.BlobProgress.Arrivals:type_name -> amp.BlobArrival
+	85,  // 127: amp.BlobProgress.Sources:type_name -> amp.BlobSource
+	26,  // 128: amp.BlobProgress.Feed:type_name -> amp.BlobFeedMode
+	34,  // 129: amp.BlobArrival.Unit:type_name -> amp.BlobPieceUnit
+	27,  // 130: amp.BlobArrival.State:type_name -> amp.BlobPieceState
+	35,  // 131: amp.BlobSource.Class:type_name -> amp.BlobSourceClass
+	28,  // 132: amp.BlobSource.State:type_name -> amp.BlobSourceState
+	33,  // 133: amp.BlobActiveSpan.State:type_name -> amp.BlobSpanState
+	120, // 134: amp.BlobEntry.HashKitID:type_name -> safe.HashKitID
+	80,  // 135: amp.Artifact.BlobValue:type_name -> amp.BlobRef
+	42,  // 136: amp.CodexManifest.AttributeKinds:type_name -> amp.Tag
+	42,  // 137: amp.CodexHeader.SourcePlanet:type_name -> amp.Tag
+	42,  // 138: amp.CodexHeader.SourceEpoch:type_name -> amp.Tag
+	62,  // 139: amp.CodexHeader.Origin:type_name -> amp.PlanetOrigin
+	90,  // 140: amp.CodexHeader.Manifest:type_name -> amp.CodexManifest
+	120, // 141: amp.CodexHeader.DigestHashKit:type_name -> safe.HashKitID
+	92,  // 142: amp.ChronicleCompactHistory.Points:type_name -> amp.ChronicleCompactPoint
+	42,  // 143: amp.ChronicleHeader.SourcePlanet:type_name -> amp.Tag
+	42,  // 144: amp.ChronicleHeader.SourceEpoch:type_name -> amp.Tag
+	45,  // 145: amp.ChronicleHeader.Range:type_name -> amp.UIDRange
+	93,  // 146: amp.ChronicleHeader.CompactHistory:type_name -> amp.ChronicleCompactHistory
+	120, // 147: amp.ChronicleHeader.DigestHashKit:type_name -> safe.HashKitID
+	95,  // 148: amp.ChronicleHeader.Manifest:type_name -> amp.ChronicleManifest
+	36,  // 149: amp.AppTarget.Platform:type_name -> amp.PlatformID
+	55,  // 150: amp.Brand.Identity:type_name -> amp.BrandIdentity
+	97,  // 151: amp.Brand.Targets:type_name -> amp.AppTarget
+	98,  // 152: amp.Brand.Links:type_name -> amp.AppLink
+	99,  // 153: amp.Brand.BundledCrates:type_name -> amp.CrateRef
+	42,  // 154: amp.Brand.TemplateSet:type_name -> amp.Tag
+	103, // 155: amp.Brand.DefaultPlanets:type_name -> amp.FederationPeer
+	42,  // 156: amp.NameServiceRecord.PlanetID:type_name -> amp.Tag
+	44,  // 157: amp.NameServiceRecord.BrandAddr:type_name -> amp.Address
+	100, // 158: amp.NameServiceRecord.BrandSnapshot:type_name -> amp.Brand
+	101, // 159: amp.NameServiceRecord.VaultAddrs:type_name -> amp.VaultAddr
+	42,  // 160: amp.NameServiceRecord.RegisteredAt:type_name -> amp.Tag
+	42,  // 161: amp.NameServiceRecord.RegisteredBy:type_name -> amp.Tag
+	42,  // 162: amp.FederationPeer.FederationID:type_name -> amp.Tag
+	101, // 163: amp.FederationPeer.VaultAddrs:type_name -> amp.VaultAddr
+	103, // 164: amp.FederationDirectory.Peers:type_name -> amp.FederationPeer
+	38,  // 165: amp.LinkCapEntry.Cap:type_name -> amp.LinkCap
+	105, // 166: amp.LinkCaps.Entries:type_name -> amp.LinkCapEntry
+	111, // 167: amp.SyncMsg.WatchList:type_name -> amp.SyncWatchList
+	114, // 168: amp.SyncMsg.RangeOffer:type_name -> amp.SyncRangeOffer
+	115, // 169: amp.SyncMsg.RangeRequest:type_name -> amp.SyncRangeRequest
+	117, // 170: amp.SyncMsg.NodeSpanRequest:type_name -> amp.SyncNodeSpanRequest
+	118, // 171: amp.SyncMsg.NodeSpans:type_name -> amp.SyncNodeSpans
+	116, // 172: amp.SyncMsg.TxRefused:type_name -> amp.SyncTxRefused
+	109, // 173: amp.SyncMsg.HaveUpdate:type_name -> amp.SyncHaveUpdate
+	34,  // 174: amp.SyncHaveUpdate.Unit:type_name -> amp.BlobPieceUnit
+	110, // 175: amp.SyncHaveUpdate.Held:type_name -> amp.BlobPieceRange
+	110, // 176: amp.SyncHaveUpdate.Shed:type_name -> amp.BlobPieceRange
+	113, // 177: amp.SyncWatchList.Planets:type_name -> amp.SyncPlanetStatus
+	112, // 178: amp.SyncWatchList.Attestations:type_name -> amp.MemberVaultAttestation
+	45,  // 179: amp.SyncPlanetStatus.Held:type_name -> amp.UIDRange
+	39,  // 180: amp.SyncPlanetStatus.ArchiveMode:type_name -> amp.ArchiveMode
+	40,  // 181: amp.SyncTxRefused.Class:type_name -> amp.RefusalClass
+	45,  // 182: amp.SyncNodeSpans.Spans:type_name -> amp.UIDRange
+	183, // [183:183] is the sub-list for method output_type
+	183, // [183:183] is the sub-list for method input_type
+	183, // [183:183] is the sub-list for extension type_name
+	183, // [183:183] is the sub-list for extension extendee
+	0,   // [0:183] is the sub-list for field type_name
 }
 
 func init() { file_amp_amp_core_proto_init() }
@@ -11347,7 +11491,7 @@ func file_amp_amp_core_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_amp_amp_core_proto_rawDesc), len(file_amp_amp_core_proto_rawDesc)),
-			NumEnums:      40,
+			NumEnums:      42,
 			NumMessages:   77,
 			NumExtensions: 0,
 			NumServices:   0,

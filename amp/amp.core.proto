@@ -1871,20 +1871,21 @@ message BlobProgress {
     repeated BlobActiveSpan Active      = 21; // span assignments in flight: non-superseded, non-lost
 
     // Feed — pieces as they land and the sources they come from (SD-planet-storage.md §13.6).
-    repeated BlobArrival Arrivals       = 22; // pieces landed since the previous observation, oldest first; ≤ std.BlobProgress.DefaultArrivalsMax
-    repeated BlobSource  Sources        = 23; // every source of this blob, by slot
+    repeated BlobArrival Arrivals       = 22; // FeedDelta: pieces since the previous observation, oldest first; ≤ std.BlobProgress.DefaultArrivalsMax
+    repeated BlobSource  Sources        = 23; // a feed pin's observation: every source of this blob, by slot
     // 24, 25: free; held for Flow and Outbound (the holder's outbound stages)
-    // 26: free; held for the feed mode (snapshot or delta), owed to astar
+    BlobFeedMode         Feed           = 26; // FeedUnset on a pin that did not ask for the feed
 }
 
 
-// BlobArrival is a contiguous run of pieces that landed, from one source.  Field 4 is free, held for the arrival's
-// age; field 6 is free, held for the pieces' state (held, failed, shed); both are owed to astar.
+// BlobArrival is a contiguous run of pieces whose state changed, from one source.
 message BlobArrival {
     uint64              Piece = 1;  // first piece index, in Unit's index space
     uint32              Count = 2;  // contiguous pieces from Piece
     uint32              Slot  = 3;  // the delivering source's BlobSource.Slot; 0 = this node
+    int64               AgeMs = 4;  // ms before this observation was built that the run changed
     BlobPieceUnit       Unit  = 5;  // the index space of Piece and Count (feed r1 emits Chunk)
+    BlobPieceState      State = 6;  // what happened to the run: held, failed verification, or shed
 }
 
 
@@ -1896,6 +1897,23 @@ message BlobSource {
     BlobSourceState     State           = 3;
     int64               RateBytesPerSec = 4;  // verified bytes per second from this source over the recent window (0 = none measured)
     int64               DeliveredBytes  = 5;  // verified bytes from this source this session
+}
+
+
+// BlobFeedMode is what a feed pin's observation carries.  A client applies a FeedDelta only when its Seq is one past the
+// last applied observation's, and otherwise ignores deltas until the next FeedSnapshot.  Not band-coded: read by name.
+enum BlobFeedMode {
+    FeedUnset    = 0;  // the pin did not ask for the feed: HaveBits whole, no Arrivals or Sources
+    FeedSnapshot = 1;  // HaveBits whole and every source; earlier deltas are void
+    FeedDelta    = 2;  // Arrivals since the previous observation and every source; no HaveBits
+}
+
+
+// BlobPieceState is what happened to a BlobArrival's pieces.  Not band-coded: read by name.
+enum BlobPieceState {
+    PieceHeld   = 0;  // verified and held
+    PieceFailed = 1;  // failed verification; the pieces stay missing and the slot is a suspect
+    PieceShed   = 2;  // held before, now evicted
 }
 
 
@@ -1950,6 +1968,7 @@ enum BlobPullReason {
     NoPeer          = 16; // no connected peer watches the planet
     SourcesBusy     = 17; // every peer watching the planet is busy with other spans or answered miss this round
     MetaPending     = 18; // the meta request is out and unanswered
+    QueuedAtSource  = 19; // asks are out; each asked peer is still answering this node's earlier asks
     OverCap         = 24; // the declared stored length does not fit the Tier-1 cap
     ContentMismatch = 25; // the assembled bytes do not match BlobTag.UID (a lying encoder); never served
     NoEpochKey      = 26; // the requester holds no key for the blob's epoch

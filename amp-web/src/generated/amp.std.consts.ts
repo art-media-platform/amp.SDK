@@ -344,7 +344,8 @@ export const Amp = {
 // ─── Blob progress (std.Attr.BlobProgress; AD-app-www §5.6, §6.10): the pin's observation ───
 // cadence, the heartbeat that repeats an unchanged observation, how long a closed
 // reader's wanted position keeps steering the span planner, the most arrival runs one
-// observation carries, and the H4 state bands a client reads an undeclared value by.
+// observation carries, the feed's snapshot period, and the H4 state bands a client
+// reads an undeclared value by.
 export const BlobProgress = {
     // Nominal observation cadence; each observation is a meta op, never stored.
     DefaultTickMs:         250n,
@@ -353,6 +354,7 @@ export const BlobProgress = {
     DefaultHeartbeatMs:    2000n,
     DefaultWantedLingerMs: 30000n,  // a closed reader's position keeps its planner priority this long
     DefaultArrivalsMax:    256,  // most BlobArrival runs one observation carries; past it, runs coalesce
+    DefaultSnapshotMs:     10000n,  // a feed pin sends a FeedSnapshot at least this often, so a missed delta heals
     BandWaitingMin:        1,  // state values 1–15: waiting (the pull moves or is about to)
     BandHeldMin:           16,  // state values 16–23: held (blocked on something that may clear)
     BandTerminalMin:       24,  // state values 24–31: terminal (the pull ended)
