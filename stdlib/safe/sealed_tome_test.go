@@ -8,7 +8,9 @@ import (
 
 	"github.com/art-media-platform/amp.SDK/stdlib/safe"
 	_ "github.com/art-media-platform/amp.SDK/stdlib/safe/poly25519"
+	"github.com/art-media-platform/amp.SDK/stdlib/status"
 	"github.com/art-media-platform/amp.SDK/stdlib/tag"
+	"google.golang.org/protobuf/proto"
 )
 
 // TestSealedTome_BadNonceLengthFailsClosed persists a wrong-length nonce in
@@ -123,5 +125,39 @@ func TestSealedTome_BadNonceLengthFailsClosed(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+// The enclave rejects a sealed key tome containing a record outside the key-type index.
+func TestSealedTome_InvalidKeyType(t *testing.T) {
+	ctx := t.Context()
+	store, guard := siblingRig(t)
+	enc := openCloseTestEnclave(t, store, guard)
+	generateSigningKey(t, enc, tag.NewID())
+	closeHandle(t, enc)
+
+	sealed, err := store.Load(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aad := []byte(closeTestAAD)
+	dek, err := guard.UnwrapDEK(ctx, sealed.WrappedDEK, aad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer safe.Zero(dek)
+	plain, err := proto.Marshal(&safe.KeyTome{Keys: []*safe.KeyPairRecord{{KeyType: 9}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed.TomeNonce, sealed.Cipherblob, err = safe.SealAEAD(safe.RandReader, dek, plain, aad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save(ctx, sealed); err != nil {
+		t.Fatal(err)
+	}
+	if reader, err := safe.OpenEnclave(ctx, store, guard, aad); reader != nil || status.GetCode(err) != status.Code_BadKeyFormat {
+		t.Fatalf("OpenEnclave returned a handle=%t, err=%v, want BadKeyFormat", reader != nil, err)
 	}
 }

@@ -397,3 +397,52 @@ func TestEnclave_PubOnlyReimportKeepsUnsavedPrivate(t *testing.T) {
 		t.Fatal("the tome on disk lacks the private half after the re-import's persist")
 	}
 }
+
+// Every read rejects a nil reference, and an out-of-range type cannot address or install a key.
+func TestEnclave_InvalidKeyRef(t *testing.T) {
+	store, guard := siblingRig(t)
+	enc := openCloseTestEnclave(t, store, guard)
+	defer closeHandle(t, enc)
+	ringID := tag.NewID()
+	pub := generateSigningKey(t, enc, ringID)
+	if enc.CanSign(nil) {
+		t.Error("CanSign(nil) succeeded")
+	}
+	for _, op := range []struct {
+		name string
+		call func(*safe.KeyRef, []byte) ([]byte, error)
+	}{
+		{"SignRaw", enc.SignRaw},
+		{"OpenFromPub", enc.OpenFromPub},
+		{"EncryptSym", enc.EncryptSym},
+		{"DecryptSym", enc.DecryptSym},
+	} {
+		if _, err := op.call(nil, nil); status.GetCode(err) != status.Code_BadRequest {
+			t.Errorf("%s(nil) = %v, want BadRequest", op.name, err)
+		}
+	}
+	if _, err := enc.ExportSymmetricKey(nil); status.GetCode(err) != status.Code_BadRequest {
+		t.Errorf("ExportSymmetricKey(nil) = %v, want BadRequest", err)
+	}
+	if _, err := enc.FetchPubKey(nil); status.GetCode(err) != status.Code_BadRequest {
+		t.Errorf("FetchPubKey(nil) = %v, want BadRequest", err)
+	}
+	ref := &safe.KeyRef{}
+	ref.SetKeyringID(ringID)
+	for _, keyType := range []safe.KeyType{4, 9, -1} {
+		ref.Type = keyType
+		if _, err := enc.FetchPubKey(ref); status.GetCode(err) != status.Code_BadKeyFormat {
+			t.Errorf("FetchPubKey(type=%d) = %v, want BadKeyFormat", ref.Type, err)
+		}
+	}
+	bad := pub
+	bad.KeyType = 9
+	if err := enc.ImportKey(t.Context(), ringID, safe.KeyPair{Pub: bad}); status.GetCode(err) != status.Code_BadKeyFormat {
+		t.Errorf("ImportKey(type=9) = %v, want BadKeyFormat", err)
+	}
+	ref.Type = pub.KeyType
+	ref.PubKey = pub.Bytes
+	if _, err := enc.SignRaw(ref, []byte("message")); err != nil {
+		t.Fatalf("SignRaw with the existing key: %v", err)
+	}
+}

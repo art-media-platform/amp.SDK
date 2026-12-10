@@ -182,6 +182,14 @@ func (enc *enclave) reloadLocked(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	for _, rec := range disk {
+		if err := validateKeyType(rec.KeyType); err != nil {
+			for _, decoded := range disk {
+				Zero(decoded.PrvKey)
+			}
+			return err
+		}
+	}
 	merged := make(map[tag.UID]*ringIndex)
 	for _, rec := range disk {
 		if _, removed := enc.shared.removed[addressOf(rec)]; removed || !insertRecord(merged, rec) {
@@ -253,6 +261,9 @@ func (enc *enclave) ImportKey(ctx context.Context, keyringID tag.UID, kp KeyPair
 
 	if enc.closed {
 		return errEnclaveClosed
+	}
+	if err := validateKeyType(kp.Pub.KeyType); err != nil {
+		return err
 	}
 	if len(kp.Pub.Bytes) < MinPubKeyPrefixSz {
 		return status.Code_BadKeyFormat.Errorf("safe: imported public key too short (got %d bytes)", len(kp.Pub.Bytes))
@@ -475,9 +486,6 @@ func (enc *enclave) fetchTypedRecord(ref *KeyRef, wantType KeyType, opLabel stri
 	if enc.closed {
 		return nil, nil, errEnclaveClosed
 	}
-	if ref == nil {
-		return nil, nil, status.Code_BadRequest.Errorf("%s: ref is required", opLabel)
-	}
 	rec, err := enc.fetchRecord(ref)
 	if err != nil {
 		return nil, nil, err
@@ -570,9 +578,6 @@ func (enc *enclave) OpenFromPub(ref *KeyRef, msg []byte) ([]byte, error) {
 
 	if enc.closed {
 		return nil, errEnclaveClosed
-	}
-	if ref == nil {
-		return nil, status.Code_BadRequest.Error("OpenFromPub: ref is required")
 	}
 
 	rec, err := enc.fetchRecord(ref)
@@ -786,6 +791,13 @@ func insertRecord(byRing map[tag.UID]*ringIndex, rec *KeyPairRecord) bool {
 	return true
 }
 
+func validateKeyType(keyType KeyType) error {
+	if keyType < KeyType_Unspecified || keyType >= KeyType_NumTypes {
+		return status.Code_BadKeyFormat.Errorf("safe: invalid key type %d", keyType)
+	}
+	return nil
+}
+
 // fetchRecord returns the record matched by ref, or an error if none.  It is
 // the one lookup every key op uses, so the unsaved rule lives here
 // (SD-security-sync §20.6): a record whose persist has not succeeded reads
@@ -801,6 +813,12 @@ func insertRecord(byRing map[tag.UID]*ringIndex, rec *KeyPairRecord) bool {
 //
 // Must be called with enc.mu held.
 func (enc *enclave) fetchRecord(ref *KeyRef) (*KeyPairRecord, error) {
+	if ref == nil {
+		return nil, status.Code_BadRequest.Error("safe: key reference is required")
+	}
+	if err := validateKeyType(ref.Type); err != nil {
+		return nil, err
+	}
 	ringID := ref.KeyringID()
 	ring := enc.byRing[ringID]
 	if ring == nil || len(ring.records) == 0 {
