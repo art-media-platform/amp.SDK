@@ -11,22 +11,14 @@ import (
 )
 
 // ── The blob tree address ───────────────────────────────────────────────
-//
 // A blob's address is the root of a binary hash tree over the grains of its STORED bytes (a grain is 2^BlobGrainSizeLog2 bytes; the last
-// grain holds the remainder and is never padded):
+// grain holds the remainder and is never padded).  H is the ref's hash kit, every digest its leading BlobMetaHashSize bytes.
 //
 //	leaf(i)    = H(0x00 ‖ grain i)
 //	node(L, R) = H(0x01 ‖ L ‖ R)
 //	tree(D)    = D[0] over one digest; otherwise node(tree(D[:k]), tree(D[k:])) with k = blobTreeSplit(len(D))
 //	top        = tree over all n leaves, n = max(1, ⌈TotalLen / grain⌉): a zero-length blob is one empty grain
 //	root       = H(0x02 ‖ u32be(HashKitID) ‖ u64be(TotalLen) ‖ top)
-//
-// H is the ref's hash kit, every digest its leading BlobMetaHashSize bytes.  The first input byte keeps the three input spaces disjoint,
-// and TotalLen fixes the tree's shape and the last grain's length, so the root is a pure function of (kit, bytes).
-//
-// A meta entry is tree over one chunk's grains.  Every split above a chunk falls on a chunk boundary (the largest power of two below a
-// grain count is the chunk's grain count times the largest power of two below the chunk count), so the entries at any exponent are one
-// level of the same tree: tree over the entries is top, and the root does not depend on the exponent.
 
 const (
 	// The first input byte of each hash names its input space.
@@ -76,12 +68,6 @@ func blobTreeSplit(count uint64) uint64 {
 // blobGrainCount is the leaf count of the tree over a span of stored bytes; a zero-length span is one empty grain.
 func blobGrainCount(spanLen int64) uint64 {
 	return max(1, uint64(spanLen+(1<<BlobGrainSizeLog2)-1)>>BlobGrainSizeLog2)
-}
-
-// blobGrainInChunk maps a blob's grain index to the chunk holding it and the grain's index within that chunk.
-func blobGrainInChunk(grainIndex uint64, chunkSizeLog2 uint32) (chunkIndex, grainInChunk uint64) {
-	grainsLog2 := chunkSizeLog2 - BlobGrainSizeLog2
-	return grainIndex >> grainsLog2, grainIndex & (uint64(1)<<grainsLog2 - 1)
 }
 
 // blobTreeLayerCount validates a layer (a run of digests: one chunk's leaves, or a blob's entries) and returns its digest count.
@@ -297,7 +283,7 @@ type BlobTreeHasher struct {
 	total   int64            // stored bytes seen
 }
 
-// NewBlobTreeHasher returns a tree hasher under the given kit (zero = the registry default).
+// NewBlobTreeHasher returns a tree hasher under the given kit (0 = Blake2s-256).
 func NewBlobTreeHasher(kitID safe.HashKitID) (*BlobTreeHasher, error) {
 	grain, err := newBlobTreeKit(kitID)
 	if err != nil {
@@ -386,8 +372,7 @@ type BlobTreeBuilder struct {
 	entries       []byte // closed chunks' entries
 }
 
-// NewBlobTreeBuilder returns a builder under the given kit (zero = the registry default) at a chunk exponent within
-// [BlobChunkSizeLog2Min, BlobChunkSizeLog2Max].
+// NewBlobTreeBuilder returns a builder under the given kit (0 = Blake2s-256) at a chunk exponent in [BlobChunkSizeLog2Min, BlobChunkSizeLog2Max].
 func NewBlobTreeBuilder(kitID safe.HashKitID, chunkSizeLog2 uint32) (*BlobTreeBuilder, error) {
 	if err := checkBlobChunkSizeLog2(chunkSizeLog2); err != nil {
 		return nil, err
@@ -528,12 +513,13 @@ func BlobTreePath(kitID safe.HashKitID, layer []byte, index uint64) ([]byte, err
 
 // BlobTreeCommit is what a ref commits a blob's stored bytes to: every verifier's input.
 type BlobTreeCommit struct {
-	HashKitID safe.HashKitID
-	TotalLen  int64    // stored length (BlobTag.I)
-	Root      BlobRoot // the address and the root's tail
+	HashKitID     safe.HashKitID
+	TotalLen      int64    // stored length (BlobTag.I)
+	ChunkSizeLog2 uint32   // the ref's chunk exponent: the only exponent its meta may carry
+	Root          BlobRoot // the address and the root's tail
 }
 
-// VerifyMeta checks a fetched meta against the commitment: its shape (exponent bounds, TotalLen, the entry count the length fixes),
+// VerifyMeta checks a fetched meta against the commitment: its shape (the ref's exponent, TotalLen, the entry count the length fixes),
 // then all 256 bits of the root over its entries.  Only a verified meta's entries may be trusted.
 func (commit *BlobTreeCommit) VerifyMeta(meta *BlobMeta) error {
 	if meta == nil {
@@ -542,8 +528,12 @@ func (commit *BlobTreeCommit) VerifyMeta(meta *BlobMeta) error {
 	if err := checkBlobTreeLen(commit.TotalLen); err != nil {
 		return err
 	}
-	if err := checkBlobChunkSizeLog2(meta.ChunkSizeLog2); err != nil {
+	if err := checkBlobChunkSizeLog2(commit.ChunkSizeLog2); err != nil {
 		return err
+	}
+	if meta.ChunkSizeLog2 != commit.ChunkSizeLog2 {
+		return status.Code_AuthFailed.Errorf("amp: BlobTreeCommit.VerifyMeta: ChunkSizeLog2 %d != the ref's %d",
+			meta.ChunkSizeLog2, commit.ChunkSizeLog2)
 	}
 	if meta.TotalLen != uint64(commit.TotalLen) {
 		return status.Code_AuthFailed.Errorf("amp: BlobTreeCommit.VerifyMeta: TotalLen %d != stored length %d", meta.TotalLen, commit.TotalLen)
@@ -584,7 +574,7 @@ func (commit *BlobTreeCommit) VerifyGrain(grainIndex uint64, grain, path []byte)
 	return nil
 }
 
-// VerifyTreeChunk checks one chunk's stored bytes against its entry in a verified meta: the tree over the chunk's grains.
+// VerifyTreeChunk checks one chunk's stored bytes against its entry (the tree over its grains) in a meta that VerifyMeta accepted.
 func (meta *BlobMeta) VerifyTreeChunk(chunkIndex uint64, chunk []byte, kitID safe.HashKitID) error {
 	if chunkIndex >= meta.NumChunks() {
 		return status.Code_AuthFailed.Errorf("amp: VerifyTreeChunk: index %d out of range (%d chunks)", chunkIndex, meta.NumChunks())
@@ -601,31 +591,6 @@ func (meta *BlobMeta) VerifyTreeChunk(chunkIndex uint64, chunk []byte, kitID saf
 	entry, _ := hasher.close()
 	if entry != blobTreeDigest(meta.ChunkHash(chunkIndex)) {
 		return status.Code_AuthFailed.Errorf("amp: VerifyTreeChunk: chunk %d does not match its meta entry", chunkIndex)
-	}
-	return nil
-}
-
-// VerifyTreeGrain checks one grain's stored bytes, at grainIndex within the blob, against its chunk's entry in a verified meta through
-// the grain's inclusion path within that chunk.
-func (meta *BlobMeta) VerifyTreeGrain(grainIndex uint64, grain, path []byte, kitID safe.HashKitID) error {
-	if err := checkBlobChunkSizeLog2(meta.ChunkSizeLog2); err != nil {
-		return err
-	}
-	chunkIndex, grainInChunk := blobGrainInChunk(grainIndex, meta.ChunkSizeLog2)
-	if chunkIndex >= meta.NumChunks() {
-		return status.Code_AuthFailed.Errorf("amp: VerifyTreeGrain: grain %d lies past the meta's %d chunks", grainIndex, meta.NumChunks())
-	}
-	kit, err := newBlobTreeKit(kitID)
-	if err != nil {
-		return err
-	}
-	_, chunkLen := meta.ChunkSpan(chunkIndex)
-	entry, err := kit.grainTop(chunkLen, grainInChunk, grain, path)
-	if err != nil {
-		return err
-	}
-	if entry != blobTreeDigest(meta.ChunkHash(chunkIndex)) {
-		return status.Code_AuthFailed.Errorf("amp: VerifyTreeGrain: grain %d does not reach its chunk's entry", grainIndex)
 	}
 	return nil
 }

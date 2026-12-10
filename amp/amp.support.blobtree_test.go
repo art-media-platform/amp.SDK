@@ -106,11 +106,12 @@ func loadTreeVector(t *testing.T, name string) *treeVector {
 	return vector
 }
 
-func (vector *treeVector) commit() *amp.BlobTreeCommit {
+func (vector *treeVector) commit(chunkSizeLog2 uint32) *amp.BlobTreeCommit {
 	return &amp.BlobTreeCommit{
-		HashKitID: vector.kitID,
-		TotalLen:  int64(len(vector.input)),
-		Root:      vector.root,
+		HashKitID:     vector.kitID,
+		TotalLen:      int64(len(vector.input)),
+		ChunkSizeLog2: chunkSizeLog2,
+		Root:          vector.root,
 	}
 }
 
@@ -203,7 +204,7 @@ func TestBlobTree_Golden(t *testing.T) {
 			if top := treeTop(t, vector.kitID, want); !bytes.Equal(top, vector.top) {
 				t.Errorf("%s: golden entries at %d reduce to %x, not top", name, exponent, top)
 			}
-			if err := vector.commit().VerifyMeta(meta); err != nil {
+			if err := vector.commit(exponent).VerifyMeta(meta); err != nil {
 				t.Errorf("%s: VerifyMeta at %d: %v", name, exponent, err)
 			}
 		}
@@ -271,15 +272,8 @@ func TestBlobTree_GoldenGrainPath(t *testing.T) {
 			len(inChunk)/treeDigest, len(above)/treeDigest)
 	}
 
-	if err := vector.commit().VerifyGrain(uint64(grainIndex), grain, goldenPath); err != nil {
+	if err := vector.commit(0).VerifyGrain(uint64(grainIndex), grain, goldenPath); err != nil {
 		t.Errorf("VerifyGrain against the root: %v", err)
-	}
-	meta, _ := treeBuild(t, vector.kitID, 20, vector.input)
-	if err := meta.VerifyTreeGrain(uint64(grainIndex), grain, goldenPath[:inChunkDigests*treeDigest], vector.kitID); err != nil {
-		t.Errorf("VerifyTreeGrain against the chunk's entry: %v", err)
-	}
-	if err := meta.VerifyTreeGrain(uint64(grainIndex), grain, goldenPath, vector.kitID); err == nil {
-		t.Error("VerifyTreeGrain accepted the whole-blob path as a path within the chunk")
 	}
 }
 
@@ -361,13 +355,14 @@ func TestBlobTree_ChunkTable(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		commit := &amp.BlobTreeCommit{
-			HashKitID: kitID,
-			TotalLen:  int64(length),
-			Root:      root,
-		}
 		for _, builder := range builders {
 			meta, builtRoot := builder.Finish()
+			commit := &amp.BlobTreeCommit{
+				HashKitID:     kitID,
+				TotalLen:      int64(length),
+				ChunkSizeLog2: meta.ChunkSizeLog2,
+				Root:          root,
+			}
 			wantEntries := max(1, (length+(1<<meta.ChunkSizeLog2)-1)>>meta.ChunkSizeLog2)
 			if int(meta.NumChunks()) != wantEntries || meta.TotalLen != uint64(length) {
 				t.Fatalf("%d bytes at %d: %d entries over %d bytes, want %d",
@@ -465,11 +460,10 @@ func TestBlobTree_GrainPathRefusals(t *testing.T) {
 	stored := treePattern(2*treeMiB + treeGrain + 100) // 514 grains; the last holds 100 bytes
 	const lastIndex = 513
 	leaves := treeLeaves(t, kitID, stored)
-	meta, root := treeBuild(t, kitID, 20, stored)
 	commit := amp.BlobTreeCommit{
 		HashKitID: kitID,
 		TotalLen:  int64(len(stored)),
-		Root:      root,
+		Root:      treeRootOf(t, kitID, stored),
 	}
 	flip := func(data []byte, at int) []byte {
 		flipped := bytes.Clone(data)
@@ -529,20 +523,6 @@ func TestBlobTree_GrainPathRefusals(t *testing.T) {
 		}
 	}
 
-	// Against a chunk's entry the path is the one within the chunk: grain 300 is grain 44 of chunk 1.
-	inChunk := treePath(t, kitID, treeLeaves(t, kitID, stored[treeMiB:2*treeMiB]), 44)
-	if err := meta.VerifyTreeGrain(300, grain300, inChunk, kitID); err != nil {
-		t.Fatal(err)
-	}
-	if err := meta.VerifyTreeGrain(44, grain300, inChunk, kitID); err == nil {
-		t.Error("VerifyTreeGrain accepted chunk 1's grain under chunk 0's entry")
-	}
-	if err := meta.VerifyTreeGrain(300, flip(grain300, 0), inChunk, kitID); err == nil {
-		t.Error("VerifyTreeGrain accepted a flipped grain")
-	}
-	if err := meta.VerifyTreeGrain(3*256, grain300, inChunk, kitID); err == nil {
-		t.Error("VerifyTreeGrain accepted a grain past the meta's chunks")
-	}
 }
 
 // A meta that lies about any entry, its length or its shape fails against the 256-bit root; a chunk verifies only at its own index.
@@ -550,17 +530,38 @@ func TestBlobTree_MetaAndChunkRefusals(t *testing.T) {
 	kitID := safe.HashKitID_SHA2_256
 	stored := treePattern(3*treeMiB + 5)
 	meta, root := treeBuild(t, kitID, 20, stored)
-	commit := amp.BlobTreeCommit{
-		HashKitID: kitID,
-		TotalLen:  int64(len(stored)),
-		Root:      root,
-	}
-	if err := commit.VerifyMeta(meta); err != nil {
-		t.Fatal(err)
-	}
 	coarser, _ := treeBuild(t, kitID, 21, stored)
-	if err := commit.VerifyMeta(coarser); err != nil {
-		t.Fatalf("the same blob's meta at exponent 21: %v", err)
+	hasher := treeHasher(t, kitID)
+	hasher.Write(stored)
+	top := hasher.SumTop()
+	at := func(chunkSizeLog2 uint32) amp.BlobTreeCommit {
+		return amp.BlobTreeCommit{
+			HashKitID:     kitID,
+			TotalLen:      int64(len(stored)),
+			ChunkSizeLog2: chunkSizeLog2,
+			Root:          root,
+		}
+	}
+	oneEntry := func(chunkSizeLog2 uint32) *amp.BlobMeta {
+		return &amp.BlobMeta{
+			ChunkSizeLog2: chunkSizeLog2,
+			TotalLen:      uint64(len(stored)),
+			ChunkHashes:   bytes.Clone(top),
+		}
+	}
+	commit := at(20)
+	accepted := []struct {
+		commit amp.BlobTreeCommit
+		meta   *amp.BlobMeta
+	}{
+		{commit, meta},
+		{at(21), coarser},
+		{at(30), oneEntry(30)},
+	}
+	for _, valid := range accepted {
+		if err := valid.commit.VerifyMeta(valid.meta); err != nil {
+			t.Fatalf("the blob's own meta at the ref's exponent %d: %v", valid.commit.ChunkSizeLog2, err)
+		}
 	}
 
 	alter := func(change func(lie *amp.BlobMeta)) *amp.BlobMeta {
@@ -572,34 +573,42 @@ func TestBlobTree_MetaAndChunkRefusals(t *testing.T) {
 		change(lie)
 		return lie
 	}
-	otherKit, otherRoot := commit, commit
+	otherKit, otherRoot, pastMax := commit, commit, commit
 	otherKit.HashKitID = safe.HashKitID_Blake2s_256
 	otherRoot.Root[treeDigest-1] ^= 0x01
+	pastMax.TotalLen = amp.BlobLenMax + 1
 
 	cases := []struct {
 		name   string
 		commit amp.BlobTreeCommit
 		meta   *amp.BlobMeta
+		want   string // the refusal's reason
 	}{
-		{"nil meta", commit, nil},
-		{"a flipped entry bit", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes[70] ^= 0x01 })},
+		{"nil meta", commit, nil, "nil meta"},
+		{"a flipped entry bit", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes[70] ^= 0x01 }), "do not reduce"},
 		{"two entries exchanged", commit, alter(func(lie *amp.BlobMeta) {
 			copy(lie.ChunkHashes[0:treeDigest], meta.ChunkHashes[treeDigest:2*treeDigest])
 			copy(lie.ChunkHashes[treeDigest:2*treeDigest], meta.ChunkHashes[0:treeDigest])
-		})},
-		{"one entry short", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes = lie.ChunkHashes[:3*treeDigest] })},
-		{"one entry long", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes = append(lie.ChunkHashes, lie.ChunkHashes[:treeDigest]...) })},
-		{"another TotalLen", commit, alter(func(lie *amp.BlobMeta) { lie.TotalLen++ })},
-		{"exponent 21 claimed over exponent 20's entries", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkSizeLog2 = 21 })},
-		{"exponent 21's entries claimed at exponent 20", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes = coarser.ChunkHashes })},
-		{"an exponent under the floor", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkSizeLog2 = amp.BlobChunkSizeLog2Min - 1 })},
-		{"an exponent over the cap", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkSizeLog2 = amp.BlobChunkSizeLog2Max + 1 })},
-		{"another kit", otherKit, meta},
-		{"a root that differs in its tail only", otherRoot, meta},
+		}), "do not reduce"},
+		{"one entry short", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes = lie.ChunkHashes[:3*treeDigest] }), "hash bytes"},
+		{"one entry long", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes = append(lie.ChunkHashes, top...) }), "hash bytes"},
+		{"another TotalLen", commit, alter(func(lie *amp.BlobMeta) { lie.TotalLen++ }), "!= stored length"},
+		{"the blob's own meta at 21, the ref's 20", commit, coarser, "!= the ref's"},
+		{"exponent 20's entries claimed at 21, the ref's 21", at(21), alter(func(lie *amp.BlobMeta) { lie.ChunkSizeLog2 = 21 }), "hash bytes"},
+		{"exponent 21's entries claimed at 20", commit, alter(func(lie *amp.BlobMeta) { lie.ChunkHashes = coarser.ChunkHashes }), "hash bytes"},
+		{"one entry (top) at 30, the ref's 20", commit, oneEntry(30), "!= the ref's"},
+		{"one entry (top) at 31, the ref's 20", commit, oneEntry(31), "!= the ref's"},
+		{"one entry (top) at 31, the ref's 31", at(31), oneEntry(31), "ChunkSizeLog2 31 outside"},
+		{"an exponent under the floor, the ref's own", at(19), alter(func(lie *amp.BlobMeta) { lie.ChunkSizeLog2 = 19 }), "ChunkSizeLog2 19 outside"},
+		{"a ref with no meta (exponent 0)", at(0), alter(func(lie *amp.BlobMeta) { lie.ChunkSizeLog2 = 0 }), "ChunkSizeLog2 0 outside"},
+		{"TotalLen past BlobLenMax", pastMax, alter(func(lie *amp.BlobMeta) { lie.TotalLen = uint64(pastMax.TotalLen) }), "outside [0, BlobLenMax]"},
+		{"another kit", otherKit, meta, "do not reduce"},
+		{"a root that differs in its tail only", otherRoot, meta, "do not reduce"},
 	}
 	for _, refusal := range cases {
-		if err := refusal.commit.VerifyMeta(refusal.meta); err == nil {
-			t.Errorf("%s: VerifyMeta accepted it", refusal.name)
+		err := refusal.commit.VerifyMeta(refusal.meta)
+		if err == nil || !strings.Contains(err.Error(), refusal.want) {
+			t.Errorf("%s: got %v, want a refusal naming %q", refusal.name, err, refusal.want)
 		}
 	}
 
@@ -629,15 +638,12 @@ func TestBlobTree_MetaAndChunkRefusals(t *testing.T) {
 		t.Error("VerifyTreeChunk accepted a chunk under another kit")
 	}
 
-	// A blob that ends on a chunk boundary has no chunk, and no grain, past its last entry: not even an empty one.  The entries carry
+	// A blob that ends on a chunk boundary has no chunk past its last entry: not even an empty one.  The entries carry
 	// no spare capacity, as an unmarshaled meta's do not.
 	exact, _ := treeBuild(t, kitID, 20, stored[:3*treeMiB])
 	exact.ChunkHashes = exact.ChunkHashes[:len(exact.ChunkHashes):len(exact.ChunkHashes)]
 	if err := exact.VerifyTreeChunk(3, nil, kitID); err == nil {
 		t.Error("VerifyTreeChunk accepted an empty chunk past the last entry")
-	}
-	if err := exact.VerifyTreeGrain(3*treeMiB/treeGrain, nil, nil, kitID); err == nil {
-		t.Error("VerifyTreeGrain accepted an empty grain past the last entry")
 	}
 }
 
