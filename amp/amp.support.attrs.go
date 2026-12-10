@@ -2,6 +2,7 @@ package amp
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"net/url"
 	"sort"
@@ -97,6 +98,26 @@ func (ref *BlobRef) StorageUID() tag.UID {
 		return ref.BlobTag.UID()
 	}
 	return ref.PlaintextUID()
+}
+
+// BlobHolderTag identifies a candidate vault on a receipt for this planet and stored blob (SD-planet-storage §13.9).
+func BlobHolderTag(planetID, blobID, vaultID tag.UID) (tag.UID, error) {
+	digest, err := safe.SigningDigest(safe.HashKitID_SHA2_256, safe.SigningDomain_HolderTag,
+		planetID.AppendTo(nil), blobID.AppendTo(nil), vaultID.AppendTo(nil))
+	if err != nil {
+		return tag.UID{}, err
+	}
+	return tag.UID{binary.BigEndian.Uint64(digest[:8]), binary.BigEndian.Uint64(digest[8:16])}, nil
+}
+
+// HolderTag returns the receipt's per-blob vault tag (SD-planet-storage §13.9).
+func (ref *BlobRef) HolderTag() tag.UID {
+	return tag.UID{ref.GetHolderTag_0(), ref.GetHolderTag_1()}
+}
+
+// SetHolderTag sets the receipt's per-blob vault tag (SD-planet-storage §13.9).
+func (ref *BlobRef) SetHolderTag(holderTag tag.UID) {
+	ref.HolderTag_0, ref.HolderTag_1 = holderTag[0], holderTag[1]
 }
 
 // IsPublic reports whether the blob is planet-public (unsealed): the stored bytes are the plaintext,
