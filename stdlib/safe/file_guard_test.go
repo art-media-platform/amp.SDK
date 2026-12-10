@@ -68,10 +68,12 @@ func TestLocalTomeStore_ConcurrentSaveLoad(t *testing.T) {
 					return
 				}
 				if sealed == nil {
-					continue // tome always present after seeding; tolerate regardless
+					fail(fmt.Errorf("seeded tome is absent"))
+					return
 				}
 				if sealed.WrappedDEK == nil || !bytes.Equal(sealed.Cipherblob, want) {
-					fail(fmt.Errorf("torn read: WrappedDEK=%v cipherblob_len=%d", sealed.WrappedDEK, len(sealed.Cipherblob)))
+					fail(fmt.Errorf("torn read: wrapped DEK present=%t, cipherblob length=%d, want %d",
+						sealed.WrappedDEK != nil, len(sealed.Cipherblob), len(want)))
 					return
 				}
 			}

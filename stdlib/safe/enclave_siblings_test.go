@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/art-media-platform/amp.SDK/stdlib/safe"
+	"github.com/art-media-platform/amp.SDK/stdlib/status"
 	"github.com/art-media-platform/amp.SDK/stdlib/tag"
 )
 
@@ -331,8 +332,8 @@ func TestEnclave_StalePubOnlyImportKeepsSiblingPrivate(t *testing.T) {
 	sibling := openCloseTestEnclave(t, store, guard)
 	ringID := tag.NewID()
 	pub := generateSigningKey(t, sibling, ringID)
-	if err := stale.ImportKey(ctx, ringID, safe.KeyPair{Pub: pub}); err == nil {
-		t.Log("the pub-only import was accepted")
+	if err := stale.ImportKey(ctx, ringID, safe.KeyPair{Pub: pub}); status.GetCode(err) != status.Code_BadKeyFormat {
+		t.Errorf("conflicting pub-only import = %v, want BadKeyFormat", err)
 	}
 	reader := openCloseTestEnclave(t, store, guard)
 	ref := &safe.KeyRef{Type: safe.KeyType_SigningKey}
