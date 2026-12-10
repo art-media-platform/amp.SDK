@@ -6,6 +6,8 @@ import (
 	"math/big"
 	math_rand "math/rand"
 	"testing"
+
+	"github.com/art-media-platform/amp.SDK/stdlib/status"
 )
 
 var gTesting *testing.T
@@ -161,5 +163,22 @@ func testKitWithSizes(kit *Kit, msgLen int) {
 				gTesting.Fatal("there should have been a sig failed error!")
 			}
 		}
+	}
+}
+
+// A kit ID keeps the first descriptor registered under it and accepts repeat registration of that descriptor.
+func TestRegistry_KitIdentity(t *testing.T) {
+	reg := newRegistry[CryptoKitID, Kit]("CryptoKit")
+	first := &Kit{ID: Crypto.P256.ID}
+	for i := 0; i < 2; i++ {
+		if err := reg.Register(first.ID, first); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := reg.Register(first.ID, &Kit{ID: first.ID}); status.GetCode(err) != status.Code_AlreadyExists {
+		t.Fatalf("conflicting registration = %v, want AlreadyExists", err)
+	}
+	if got, err := reg.Get(first.ID); err != nil || got != first {
+		t.Fatalf("Get retained the first kit=%t, err=%v", got == first, err)
 	}
 }

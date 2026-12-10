@@ -40,7 +40,9 @@ const (
 )
 
 func init() {
-	safe.RegisterCryptoKit(&kit)
+	if err := safe.RegisterCryptoKit(&kit); err != nil {
+		panic(err)
+	}
 }
 
 var kit = safe.Kit{
