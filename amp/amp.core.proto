@@ -1935,10 +1935,11 @@ message BlobSource {
 
 
 // BlobFeedMode is what a feed pin's observation carries.  A client applies a FeedDelta only when its Seq is one past the
-// last applied observation's, and otherwise ignores deltas until the next FeedSnapshot.  Not band-coded: read by name.
+// last applied observation's, and otherwise ignores deltas until the next FeedSnapshot.  An observation that repeats its
+// Seq (a heartbeat) is a FeedSnapshot.  Not band-coded: read by name.
 enum BlobFeedMode {
     FeedUnset    = 0;  // the pin did not ask for the feed: HaveBits whole, no Arrivals or Sources
-    FeedSnapshot = 1;  // HaveBits whole and every source; earlier deltas are void
+    FeedSnapshot = 1;  // HaveBits whole and every source (none with no ring); earlier deltas are void
     FeedDelta    = 2;  // Arrivals since the previous observation and every source; no HaveBits
 }
 
@@ -1955,8 +1956,8 @@ enum BlobPieceState {
 // 1–15, held 16–23, terminal 24–31 (std.BlobStateBandOf).
 enum BlobSourceState {
     SourceStateUnset = 0;
-    SourceActive     = 1;  // a stream from this source is delivering
-    SourceIdle       = 2;  // no outstanding ask, or asked with no byte inside the stall window
+    SourceActive     = 1;  // a stream from this source is delivering: bytes held from it inside the rate window
+    SourceIdle       = 2;  // no outstanding ask, or asked with no byte inside the rate window
     SourceSetAside   = 16; // below the scoreboard's set-aside line; not asked until it recovers
     SourceGone       = 24; // the peer was lost
 }

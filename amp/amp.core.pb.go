@@ -1581,12 +1581,13 @@ func (BlobPullReject) EnumDescriptor() ([]byte, []int) {
 }
 
 // BlobFeedMode is what a feed pin's observation carries.  A client applies a FeedDelta only when its Seq is one past the
-// last applied observation's, and otherwise ignores deltas until the next FeedSnapshot.  Not band-coded: read by name.
+// last applied observation's, and otherwise ignores deltas until the next FeedSnapshot.  An observation that repeats its
+// Seq (a heartbeat) is a FeedSnapshot.  Not band-coded: read by name.
 type BlobFeedMode int32
 
 const (
 	BlobFeedMode_FeedUnset    BlobFeedMode = 0 // the pin did not ask for the feed: HaveBits whole, no Arrivals or Sources
-	BlobFeedMode_FeedSnapshot BlobFeedMode = 1 // HaveBits whole and every source; earlier deltas are void
+	BlobFeedMode_FeedSnapshot BlobFeedMode = 1 // HaveBits whole and every source (none with no ring); earlier deltas are void
 	BlobFeedMode_FeedDelta    BlobFeedMode = 2 // Arrivals since the previous observation and every source; no HaveBits
 )
 
@@ -1687,8 +1688,8 @@ type BlobSourceState int32
 
 const (
 	BlobSourceState_SourceStateUnset BlobSourceState = 0
-	BlobSourceState_SourceActive     BlobSourceState = 1  // a stream from this source is delivering
-	BlobSourceState_SourceIdle       BlobSourceState = 2  // no outstanding ask, or asked with no byte inside the stall window
+	BlobSourceState_SourceActive     BlobSourceState = 1  // a stream from this source is delivering: bytes held from it inside the rate window
+	BlobSourceState_SourceIdle       BlobSourceState = 2  // no outstanding ask, or asked with no byte inside the rate window
 	BlobSourceState_SourceSetAside   BlobSourceState = 16 // below the scoreboard's set-aside line; not asked until it recovers
 	BlobSourceState_SourceGone       BlobSourceState = 24 // the peer was lost
 )

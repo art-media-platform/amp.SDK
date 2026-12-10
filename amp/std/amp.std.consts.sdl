@@ -360,7 +360,7 @@ const BlobProgress {
     // (through the waiting and held bands).
     int64 DefaultHeartbeatMs    = 2000;
     int64 DefaultWantedLingerMs = 30000; // a closed reader's position keeps its planner priority this long
-    int32 DefaultArrivalsMax    = 256;   // most BlobArrival runs one observation carries; past it, runs coalesce
+    int32 DefaultArrivalsMax    = 256;   // most BlobArrival runs one observation carries, a ring's places; a reader past it gets a FeedSnapshot
     int64 DefaultSnapshotMs     = 10000; // a feed pin sends a FeedSnapshot at least this often, so a missed delta heals
     int32 BandWaitingMin        = 1;     // state values 1–15: waiting (the pull moves or is about to)
     int32 BandHeldMin           = 16;    // state values 16–23: held (blocked on something that may clear)
