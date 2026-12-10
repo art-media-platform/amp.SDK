@@ -1,0 +1,9 @@
+# Blob tree golden vector T7: entries at exponents 20 and 21 reduce to one top
+# P(len) is the byte string whose byte i is i mod 251.  Oracle: Python hashlib over the tree rules, by recursion.
+kit 2
+input P(3145728)
+total_len 3145728
+top f3c2076f673d72aef360295df983278610cb6aaea6c8aa5b1f45f531d58903ab
+root 2ae597a05c5ae56bfa79bdb521a41bf25a93f0231eb7cd8433c68f6ded679df1
+entries.20 dd86fea0cfb5c728a78ae84890d769e5e0264032579f7bfe4ec79a1c250857f07e7a0f8d6c29f138cc4e53d2ab80b81afb26b6206be0d03dfc5c92fb3d17bb5e01be4aff1b1bed07ff21da5cc23a0b93cd11a93b326ede488228eb826e83d0be
+entries.21 497d18c8907e67ebdd631500a09f6e774c72c7e1a2d3c0ad314d99c2923029a301be4aff1b1bed07ff21da5cc23a0b93cd11a93b326ede488228eb826e83d0be

@@ -1,0 +1,8 @@
+# Blob tree golden vector T8: the bytes of T7's canonical meta in the flat two-level form (kit 2, exponent 20): its address differs from T7's
+# P(len) is the byte string whose byte i is i mod 251.  Oracle: Python hashlib over the tree rules, by recursion.
+kit 2
+input flat-canonical-meta(T7)
+input_hex 0814108080c0011a605f197eb2ea6137a744f2b62c88d334783db014014850d75d873c898492790e5975021f9b79c685342dbbc1d41d01302f149788a88176432f69470ba0ea1509272ab8af33b2b0d3067540f07e913fd11a4baddbb05fea93c26dcdbcb59e6ad278
+total_len 105
+top 94db42bed2eb20d8987a2001751c57e294fd2f700e4b1e68778fc09fdf37c298
+root a52eda24891f07ed6322b321fd5ebd5d19842c729f98a4abcae837de5147e878

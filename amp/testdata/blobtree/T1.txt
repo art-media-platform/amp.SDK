@@ -1,0 +1,7 @@
+# Blob tree golden vector T1: one short grain
+# P(len) is the byte string whose byte i is i mod 251.  Oracle: Python hashlib over the tree rules, by recursion.
+kit 2
+input P(1)
+total_len 1
+top 96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7
+root 1b76b8a5c3647538995b1bed00fe8ef98067436b9a2c57852522644fc00b8557

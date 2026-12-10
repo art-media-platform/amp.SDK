@@ -1,0 +1,7 @@
+# Blob tree golden vector T9: the kit in the root: T3's bytes under kit 0
+# P(len) is the byte string whose byte i is i mod 251.  Oracle: Python hashlib over the tree rules, by recursion.
+kit 0
+input P(4097)
+total_len 4097
+top d1ab8ca893430bda4fa6b42d97e30aac93dc90c203c9145e5ff4ab90a47e1699
+root b9ef03b829368f2c2207ad221e7af52fd19990ee40a374b07436c95aed8634cd

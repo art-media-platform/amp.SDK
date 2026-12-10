@@ -1,0 +1,7 @@
+# Blob tree golden vector T4: a leaf count that is not a power of two (split 4 + 1)
+# P(len) is the byte string whose byte i is i mod 251.  Oracle: Python hashlib over the tree rules, by recursion.
+kit 2
+input P(20480)
+total_len 20480
+top 71a7337c152eb8dd2a526cbcf521a17ad5797b1fc4067e389ccc25f1df23cda9
+root c7fafe72249045212ee334e83fb6c65bb234bffaaf4306ca534561fb80dccadf
