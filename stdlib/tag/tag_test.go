@@ -93,15 +93,6 @@ func TestTag(t *testing.T) {
 		}
 	}
 
-	{
-		nowGo := time.Now()
-		nowUID := tag.UID_FromTime(nowGo)
-		nowTime := nowUID.AsTime()
-		if !nowGo.Equal(nowTime) {
-			t.Errorf("tag.UID_FromTime().Time() failed: %v != %v", nowGo, nowTime)
-		}
-	}
-
 	tid := tag.UID{0xF777777777777777, 0x123456789abcdef0}
 	if tid.AsLabel() != "ctrrh" {
 		t.Errorf("tag.UID.AsLabel() failed: got %q", tid.AsLabel())
@@ -111,6 +102,16 @@ func TestTag(t *testing.T) {
 	}
 	if b16 := tid.Base16(); b16 != "0xF777777777777777123456789ABCDEF0" {
 		t.Errorf("tag.UID.Base16() failed: got %v", b16)
+	}
+}
+
+// TestUIDTimeRoundTrip checks nanosecond precision across a Unix second, including both ends.
+func TestUIDTimeRoundTrip(t *testing.T) {
+	for _, ns := range []int64{0, 1, 500_000_000, 999_999_999} {
+		want := time.Unix(42, ns)
+		if got := tag.UID_FromTime(want).AsTime(); !got.Equal(want) {
+			t.Errorf("AsTime at %d ns: got %v, want %v", ns, got, want)
+		}
 	}
 }
 

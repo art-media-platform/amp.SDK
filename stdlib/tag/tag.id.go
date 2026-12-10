@@ -739,6 +739,9 @@ func (id UID) Unix() int64 {
 func (id UID) AsTime() time.Time {
 	unix := id.Unix()
 	nsF64 := ((id[0] & 0xFFFF) << 48) | (id[1] >> 16)
+	if nsF64 == 0 {
+		return time.Unix(unix, 0)
+	}
 	nsB10 := 1 + nsF64/(1+TickStep64)
 	return time.Unix(unix, int64(nsB10))
 }
