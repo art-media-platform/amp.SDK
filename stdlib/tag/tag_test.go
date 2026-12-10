@@ -1,6 +1,7 @@
 package tag_test
 
 import (
+	"cmp"
 	"errors"
 	"math/rand/v2"
 	"slices"
@@ -299,6 +300,42 @@ func TestIDOps(t *testing.T) {
 		t.Errorf("UID.Midpoint() with equal UIDs failed: got %v, want %v", midEqual, uidEqual)
 	}
 
+}
+
+// TestAddressOrder checks node, attribute and item precedence across a word boundary, then newest edit first.
+func TestAddressOrder(t *testing.T) {
+	address := func(node, attr, item, edit tag.UID) tag.Address {
+		return tag.Address{
+			ElementID: tag.ElementID{
+				NodeID: node,
+				AttrID: attr,
+				ItemID: item,
+			},
+			EditID: edit,
+		}
+	}
+	low, high := tag.UID{0, ^uint64(0)}, tag.UID{1, 0}
+	ordered := []tag.Address{
+		address(low, low, low, high),
+		address(low, low, low, low),
+		address(low, low, high, high),
+		address(low, high, low, high),
+		address(high, low, low, high),
+	}
+	for i := range ordered {
+		for j := range ordered {
+			want := cmp.Compare(i, j)
+			if got := ordered[i].Compare(&ordered[j]); got != want {
+				t.Fatalf("Compare(%d, %d) = %d, want %d", i, j, got, want)
+			}
+			if ordered[i].ElementID == ordered[j].ElementID {
+				want = 0
+			}
+			if got := ordered[i].CompareElementID(&ordered[j]); got != want {
+				t.Fatalf("CompareElementID(%d, %d) = %d, want %d", i, j, got, want)
+			}
+		}
+	}
 }
 
 // BenchmarkNowID guards the mint hot path: NowID must stay crypto-free (the

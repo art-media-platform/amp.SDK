@@ -38,71 +38,23 @@ func (addr *Address) FromLSM(lsm []byte) {
 	addr.EditID[1] = binary.BigEndian.Uint64(lsm[56:64]) //
 }
 
-// CompareElementID compares the NodeID, AttrID, and ItemID
+// CompareElementID orders elements by node, attribute and item.
 func (addr *Address) CompareElementID(oth *Address) int {
-
-	if addr.NodeID[0] < oth.NodeID[0] { // NodeID
-		return -1
-	}
-	if addr.NodeID[0] > oth.NodeID[0] {
-		return 1
-	}
-	if addr.NodeID[1] < oth.NodeID[1] {
-		return -1
-	}
-	if addr.NodeID[1] > oth.NodeID[1] {
-		return 1
-	}
-
-	if addr.AttrID[0] < oth.AttrID[0] { // AttrID
-		return -1
-	}
-	if addr.AttrID[0] > oth.AttrID[0] {
-		return 1
-	}
-	if addr.AttrID[1] < oth.AttrID[1] {
-		return -1
-	}
-	if addr.AttrID[1] > oth.AttrID[1] {
-		return 1
-	}
-
-	if addr.ItemID[0] < oth.ItemID[0] { // ItemID
-		return -1
-	}
-	if addr.ItemID[0] > oth.ItemID[0] {
-		return 1
-	}
-	if addr.ItemID[1] < oth.ItemID[1] {
-		return -1
-	}
-	if addr.ItemID[1] > oth.ItemID[1] {
-		return 1
-	}
-
-	return 0
-}
-
-func (addr *Address) Compare(oth *Address) int {
-	diff := addr.CompareElementID(oth)
-	if diff != 0 {
+	if diff := addr.NodeID.CompareTo(oth.NodeID); diff != 0 {
 		return diff
 	}
+	if diff := addr.AttrID.CompareTo(oth.AttrID); diff != 0 {
+		return diff
+	}
+	return addr.ItemID.CompareTo(oth.ItemID)
+}
 
-	if oth.EditID[0] < addr.EditID[0] { // REVERSED (newest first)
-		return -1
+// Compare orders addresses by element, then newest edit first.
+func (addr *Address) Compare(oth *Address) int {
+	if diff := addr.CompareElementID(oth); diff != 0 {
+		return diff
 	}
-	if oth.EditID[0] > addr.EditID[0] { // REVERSED (newest first)
-		return 1
-	}
-	if oth.EditID[1] < addr.EditID[1] { // REVERSED (newest first)
-		return -1
-	}
-	if oth.EditID[1] > addr.EditID[1] { // REVERSED (newest first)
-		return 1
-	}
-
-	return 0 // all equal
+	return oth.EditID.CompareTo(addr.EditID)
 }
 
 func (addr *Address) String() string {
