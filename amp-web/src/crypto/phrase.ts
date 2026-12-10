@@ -79,7 +79,7 @@ export function decodePhrase(words: readonly string[]): Uint8Array {
     for (const [pos, word] of words.entries()) {
       const idx = phraseWordIndex(word);
       if (idx < 0) {
-        throw new Error(`safe: unknown phrase word ${JSON.stringify(word)}`);
+        throw new Error(`safe: unknown phrase word at position ${pos + 1}`);
       }
       raw[pos] = idx;
     }

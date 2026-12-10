@@ -100,7 +100,7 @@ func DecodePhrase(words Phrase) ([]byte, error) {
 	for pos, word := range words {
 		idx := PhraseWordIndex(word)
 		if idx < 0 {
-			return nil, status.Code_BadRequest.Errorf("safe: unknown phrase word %q", word)
+			return nil, status.Code_BadRequest.Errorf("safe: unknown phrase word at position %d", pos+1)
 		}
 		raw[pos] = byte(idx)
 	}

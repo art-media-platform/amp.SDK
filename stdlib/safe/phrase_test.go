@@ -9,6 +9,7 @@ import (
 
 	"github.com/art-media-platform/amp.SDK/stdlib/safe"
 	_ "github.com/art-media-platform/amp.SDK/stdlib/safe/poly25519"
+	"github.com/art-media-platform/amp.SDK/stdlib/status"
 )
 
 func TestPhrase_Roundtrip(t *testing.T) {
@@ -106,13 +107,14 @@ func TestPhrase_SwapRejectionRate(t *testing.T) {
 	}
 }
 
+// A phrase error identifies the word by its one-based position without echoing recovery input.
 func TestPhrase_RejectsUnknownWord(t *testing.T) {
-	entropy := make([]byte, 16)
-	rand.Read(entropy)
-	phrase := safe.EncodePhrase(entropy)
-	bad := append(safe.Phrase{"xyzzy"}, phrase[1:]...)
-	if _, err := safe.DecodePhrase(bad); err == nil {
-		t.Fatal("expected error on unknown word")
+	phrase := safe.EncodePhrase(make([]byte, 16))
+	const marker = "unknown-test-word"
+	phrase[3] = marker
+	_, err := safe.DecodePhrase(phrase)
+	if status.GetCode(err) != status.Code_BadRequest || !strings.Contains(err.Error(), "position 4") || strings.Contains(err.Error(), marker) {
+		t.Fatalf("got %v, want BadRequest identifying position 4 without the input", err)
 	}
 }
 
