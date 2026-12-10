@@ -6,12 +6,10 @@ import (
 	"math/bits"
 )
 
-// Fractional-index rank minting for ordered channels (AOM AD-playlists.md §3,
-// AOM AD-docs-channel.md §5.2).  A rank is a UID ordered by UID.CompareTo; render
-// order is (Rank, itemID).  Ranks are minted RANDOMLY inside the open
-// interval (lo, hi) — unlike the deterministic, commutative Midpoint, two
-// writers inserting into the same gap draw distinct ranks, so their runs do
-// not interleave.
+// Fractional-index ranks for ordered channels (AOM AD-playlists.md §3, AOM AD-docs-channel.md §5.2).
+// RankBetween draws inside an open gap. RanksAcross draws one rank per slot in increasing order within each call.
+// Concurrent draws can collide and bulk runs in the same gap can interleave. Render order is by rank, with itemID breaking ties.
+// A gap with too few interior points returns ok=false so the caller can rebalance.
 
 // RankCeil is the upper fence for rank minting: append-at-end mints
 // RankBetween(last, RankCeil).  The lower fence is UID{}: prepend mints
@@ -54,13 +52,8 @@ func RanksAcross(lo, hi UID, count int) (ranks []UID, ok bool) {
 	return ranks, ok
 }
 
-// RanksEvenly is RanksAcross without the random draw: each rank is its slot's
-// floor, so the same (lo, hi, count) always mints the same ranks.  It is for
-// ONE writer that produces a whole list at once — a fixed artifact (a codex
-// seed, an export) or a list the writer regenerates whole on every serve.
-// The randomness in RanksAcross exists so that concurrent writers' runs do
-// not interleave (AOM AD-playlists.md §3); never mint with RanksEvenly where
-// a second writer may insert into the same gap.
+// RanksEvenly returns the floor of each slot for a single writer producing a whole list.
+// The same (lo, hi, count) always yields the same ranks.
 func RanksEvenly(lo, hi UID, count int) (ranks []UID, ok bool) {
 	ranks, _, ok = rankFloors(lo, hi, count)
 	return ranks, ok

@@ -50,11 +50,9 @@ func AppendMediaEntry(tx *amp.TxMsg, listNode tag.UID, entry *MediaEntry) (tag.U
 	return entryID, WriteMediaEntry(tx, listNode, entryID, entry)
 }
 
-// AppendMediaEntries appends rows in bulk — an album import, a provider
-// mirror — partitioning the rank space after afterRank (the list's last rank,
-// or a zero UID onto an empty or unranked tail) in one RanksAcross call, so
-// the rows land in slice order regardless of how many entryIDs share a clock
-// tick.  Returns the minted entryIDs in row order.
+// AppendMediaEntries appends rows in slice order and returns their minted entryIDs in that order.
+// Pass the last row's rank as afterRank, its entryID if unranked, or a zero UID for an empty list.
+// Concurrent appends after the same rank can interleave.
 func AppendMediaEntries(tx *amp.TxMsg, listNode, afterRank tag.UID, entries []*MediaEntry) ([]tag.UID, error) {
 	ranks, ok := tag.RanksAcross(afterRank, tag.RankCeil, len(entries))
 	if !ok {

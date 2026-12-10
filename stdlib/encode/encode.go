@@ -48,9 +48,8 @@ func NewDecoder(src io.Reader) io.Reader {
 	return base32.NewDecoder(Base32Encoding, &sanitizer{src: bufio.NewReader(src), atStart: true})
 }
 
-// ToBase32 encodes a raw byte string to an amp-base32 string that sorts
-// lexicographically in ASCII space.  The empty and all-zero inputs collapse to
-// the single sentinel "0".
+// ToBase32 encodes bytes using the amp-base32 alphabet in ASCII sort order.
+// Empty and all-zero inputs encode as "0", so their original byte length cannot be recovered.
 func ToBase32(in []byte) string {
 	if len(in) == 0 {
 		return "0"
@@ -66,9 +65,8 @@ func ToBase32(in []byte) string {
 	return str
 }
 
-// FromBase32 decodes an amp-base32 string produced by ToBase32 back to its
-// bytes, tolerating the transit noise documented on NewDecoder.  An empty or
-// all-noise input decodes to no bytes.
+// FromBase32 decodes amp-base32 text, tolerating the transit noise documented on NewDecoder.
+// The "0" sentinel, empty input and all-noise input decode to zero bytes.
 func FromBase32(in string) ([]byte, error) {
 	return io.ReadAll(NewDecoder(strings.NewReader(in)))
 }
