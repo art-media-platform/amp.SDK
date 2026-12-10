@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -82,5 +83,46 @@ func TestLocalTomeStore_ConcurrentSaveLoad(t *testing.T) {
 	wg.Wait()
 	if firstErr != nil {
 		t.Fatal(firstErr)
+	}
+}
+
+// Close preserves the root for an in-flight wrap and excludes later wraps and unwraps.
+func TestFileGuard_CloseDuringWrap(t *testing.T) {
+	ctx := t.Context()
+	root := []byte("guard root")
+	id := []byte("guard id")
+	guard := NewFileGuard(root, id).(*fileGuard)
+	dek := bytes.Repeat([]byte{1}, DEKSize)
+	reader, writer := io.Pipe()
+	guard.rand = io.MultiReader(reader, RandReader)
+
+	var wrapped *WrappedDEK
+	var wrapErr error
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		wrapped, wrapErr = guard.WrapDEK(ctx, dek, nil)
+		reader.Close()
+	})
+	// Consuming the first salt byte puts the wrap inside its root-use interval.
+	if _, err := writer.Write([]byte{0}); err != nil {
+		t.Fatal(err)
+	}
+	wg.Go(func() { guard.Close() })
+	writer.Close()
+	wg.Wait()
+	if wrapErr != nil {
+		t.Fatal(wrapErr)
+	}
+	peer := NewFileGuard(root, id)
+	defer peer.Close()
+	got, err := peer.UnwrapDEK(ctx, wrapped, nil)
+	if err != nil || !bytes.Equal(got, dek) {
+		t.Fatalf("in-flight wrap did not open under its root: %v", err)
+	}
+	if _, err := guard.WrapDEK(ctx, dek, nil); err == nil {
+		t.Error("wrap after Close succeeded")
+	}
+	if _, err := guard.UnwrapDEK(ctx, wrapped, nil); err == nil {
+		t.Error("unwrap after Close succeeded")
 	}
 }

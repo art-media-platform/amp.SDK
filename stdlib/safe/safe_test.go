@@ -352,6 +352,7 @@ func TestXChaCha20PolyCryptoKit(t *testing.T) {
 	safe.CryptoKitTest(safe.Crypto.Poly25519.ID, t)
 }
 
+// A file guard's wrapper stays openable after the caller changes IDs in other returned values.
 func TestFileGuardWrapUnwrap(t *testing.T) {
 	ctx := context.Background()
 
@@ -379,6 +380,19 @@ func TestFileGuardWrapUnwrap(t *testing.T) {
 		t.Fatalf("unexpected cipher: %s", wrapped.Cipher)
 	}
 
+	info, err := guard.Info(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := guard.WrapDEK(ctx, dek, aad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info.KeyID[0] = 'A'
+	other.KeyID[1] = 'B'
+	if !bytes.Equal(wrapped.KeyID, keyID) {
+		t.Error("mutating returned IDs changed the earlier wrapper")
+	}
 	recovered, err := guard.UnwrapDEK(ctx, wrapped, aad)
 	if err != nil {
 		t.Fatalf("UnwrapDEK: %v", err)

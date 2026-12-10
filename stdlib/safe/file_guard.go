@@ -1,12 +1,14 @@
 package safe
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/art-media-platform/amp.SDK/stdlib/platform"
 	"google.golang.org/protobuf/proto"
@@ -20,9 +22,10 @@ import (
 // This models a mobile device where the root secret is a user-derived passphrase
 // stored in the OS keychain or derived from biometric unlock.
 type fileGuard struct {
-	rootKey []byte    // passphrase or raw root material (zeroed on Close)
-	keyID   []byte    // stable identifier for this guard instance
-	rand    io.Reader // crypto random source
+	mu      sync.RWMutex // protects rootKey through wrap, unwrap and close
+	rootKey []byte       // passphrase or raw root material (zeroed on Close)
+	keyID   []byte       // stable identifier for this guard instance
+	rand    io.Reader    // crypto random source
 }
 
 var _ Guard = (*fileGuard)(nil)
@@ -49,7 +52,7 @@ func (g *fileGuard) Info(_ context.Context) (*GuardInfo, error) {
 	return &GuardInfo{
 		Provider:       "file",
 		Label:          "Local passphrase guard",
-		KeyID:          g.keyID,
+		KeyID:          bytes.Clone(g.keyID),
 		HardwareBacked: false,
 		Removable:      false,
 		ExportableRoot: true,
@@ -57,6 +60,9 @@ func (g *fileGuard) Info(_ context.Context) (*GuardInfo, error) {
 }
 
 func (g *fileGuard) WrapDEK(_ context.Context, dek []byte, aad []byte) (*WrappedDEK, error) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
 	if len(g.rootKey) == 0 {
 		return nil, fmt.Errorf("safe: fileGuard is closed")
 	}
@@ -84,7 +90,7 @@ func (g *fileGuard) WrapDEK(_ context.Context, dek []byte, aad []byte) (*Wrapped
 	return &WrappedDEK{
 		Version:    uint32(Const_SealedTomeVersion),
 		Provider:   "fileGuard",
-		KeyID:      g.keyID,
+		KeyID:      bytes.Clone(g.keyID),
 		KDF:        KDFName,
 		Cipher:     CipherName,
 		Salt:       salt,
@@ -94,6 +100,9 @@ func (g *fileGuard) WrapDEK(_ context.Context, dek []byte, aad []byte) (*Wrapped
 }
 
 func (g *fileGuard) UnwrapDEK(_ context.Context, wrapped *WrappedDEK, aad []byte) ([]byte, error) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
 	if len(g.rootKey) == 0 {
 		return nil, fmt.Errorf("safe: fileGuard is closed")
 	}
@@ -120,6 +129,9 @@ func (g *fileGuard) UnwrapDEK(_ context.Context, wrapped *WrappedDEK, aad []byte
 }
 
 func (g *fileGuard) Close() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
 	Zero(g.rootKey)
 	g.rootKey = nil
 	return nil
