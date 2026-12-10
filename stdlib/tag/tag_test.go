@@ -282,6 +282,9 @@ func TestUID_ParseBase32Full(t *testing.T) {
 	if _, err := tag.UID_ParseBase32Full(full[:len(full)-1]); err == nil {
 		t.Fatal("a UID one digit short parsed")
 	}
+	if uid, err := tag.UID_ParseBase32Full(strings.Repeat("z", 23) + "\xa0"); !errors.Is(err, tag.ErrUnrecognizedFormat) {
+		t.Fatalf("23 digits and a separator byte parsed as (%v, %v)", uid, err)
+	}
 	if _, err := tag.UID_ParseBase32Full(full + "0"); err == nil {
 		t.Fatal("a UID one digit long parsed")
 	}

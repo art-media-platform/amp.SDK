@@ -789,8 +789,21 @@ func (id *UID) EnsureSet(src UID) {
 // and whitespace wherever they appear. It requires 1 to UID_Base32Length
 // digits representing an unsigned 128-bit integer.
 func UID_ParseBase32(text string) (UID, error) {
-	digits := make([]byte, 0, UID_Base32Length)
+	return parseBase32(text, false)
+}
 
+// UID_ParseBase32Full is UID_ParseBase32 for an operator's selector: exactly
+// UID_Base32Length digits (hyphens and whitespace aside).  A log line's short
+// label parses as a tiny number under UID_ParseBase32; a flag or query that
+// names a planet, member, join or manifest must never resolve to one.
+func UID_ParseBase32Full(text string) (UID, error) {
+	return parseBase32(text, true)
+}
+
+func parseBase32(text string, fullWidth bool) (UID, error) {
+	var id UID
+	var first byte
+	digits := 0
 	for _, c := range []byte(text) {
 		if unicode.IsSpace(rune(c)) || c == '-' {
 			continue
@@ -800,43 +813,24 @@ func UID_ParseBase32(text string) (UID, error) {
 		if c > ' ' && c < 127 {
 			digit = base32Lookup[c]
 		}
-		if digit == 0 || len(digits) >= UID_Base32Length {
+		if digit == 0 || digits >= UID_Base32Length {
 			return UID{}, ErrUnrecognizedFormat
 		}
 
-		digits = append(digits, digit-1)
+		digit--
+		if digits == 0 {
+			first = digit
+		}
+		digits++
+		id[0] = id[0]<<5 | (id[1] >> 59)
+		id[1] = id[1]<<5 | uint64(digit)
 	}
 
 	// At full width only three bits of the first digit fit.
-	if len(digits) == 0 || (len(digits) == UID_Base32Length && digits[0] > 7) {
+	if digits == 0 || (digits == UID_Base32Length && first > 7) {
 		return UID{}, ErrUnrecognizedFormat
 	}
-
-	// Shift left 5 bits per digit, inserting each at the right.
-	var id UID
-	for _, b32 := range digits {
-		id[0] = id[0]<<5 | (id[1] >> 59)
-		id[1] = id[1]<<5 | uint64(b32)
-	}
-	return id, nil
-}
-
-// UID_ParseBase32Full is UID_ParseBase32 for an operator's selector: exactly
-// UID_Base32Length digits (hyphens and whitespace aside).  A log line's short
-// label parses as a tiny number under UID_ParseBase32; a flag or query that
-// names a planet, member, join or manifest must never resolve to one.
-func UID_ParseBase32Full(text string) (UID, error) {
-	id, err := UID_ParseBase32(text)
-	if err != nil {
-		return UID{}, err
-	}
-	digits := len(strings.Map(func(r rune) rune {
-		if r == '-' || unicode.IsSpace(r) {
-			return -1
-		}
-		return r
-	}, text))
-	if digits != UID_Base32Length {
+	if fullWidth && digits != UID_Base32Length {
 		return UID{}, fmt.Errorf("%w: %q has %d base32 digits, a UID has %d (a log line's short label is not a UID)",
 			ErrUnrecognizedFormat, text, digits, UID_Base32Length)
 	}
