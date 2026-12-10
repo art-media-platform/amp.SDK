@@ -104,7 +104,7 @@ func OpenEnclave(
 		shared:   shared,
 	}
 	shared.mu.Lock()
-	err = enc.reloadLocked(ctx)
+	_, err = enc.reloadLocked(ctx)
 	shared.mu.Unlock()
 	if err != nil {
 		Zero(enc.aad)
@@ -127,7 +127,7 @@ func (enc *enclave) lockView() (unlock func(), err error) {
 	if !enc.closed {
 		enc.shared.mu.Lock()
 		if enc.synced != enc.shared.revision.Load() {
-			err = enc.reloadLocked(context.Background())
+			_, err = enc.reloadLocked(context.Background())
 		}
 		enc.shared.mu.Unlock()
 	}
@@ -176,18 +176,18 @@ func (enc *enclave) loadTomeLocked(ctx context.Context) (int64, []*KeyPairRecord
 // handle removed (shared.removed) leaves, and so does a held copy that
 // predates a re-install (shared.reinstalled).  A held record that differs
 // from the disk record of its key and type yields to it, unless only the held
-// one carries the private half.  Caller holds enc.mu (write) and shared.mu.
-func (enc *enclave) reloadLocked(ctx context.Context) error {
+// one carries the private half. It reports whether held material was missing from disk. Caller holds enc.mu (write) and shared.mu.
+func (enc *enclave) reloadLocked(ctx context.Context) (missingHeld bool, err error) {
 	diskRevision, disk, err := enc.loadTomeLocked(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	for _, rec := range disk {
 		if err := validateKeyType(rec.KeyType); err != nil {
 			for _, decoded := range disk {
 				Zero(decoded.PrvKey)
 			}
-			return err
+			return false, err
 		}
 	}
 	merged := make(map[tag.UID]*ringIndex)
@@ -198,7 +198,9 @@ func (enc *enclave) reloadLocked(ctx context.Context) error {
 	}
 	for _, ring := range enc.byRing {
 		for _, held := range ring.records {
-			enc.foldHeld(merged, held)
+			if enc.foldHeld(merged, held) {
+				missingHeld = true
+			}
 		}
 	}
 	enc.byRing = merged
@@ -206,15 +208,15 @@ func (enc *enclave) reloadLocked(ctx context.Context) error {
 		enc.revision = diskRevision
 	}
 	enc.synced = enc.shared.revision.Load()
-	return nil
+	return missingHeld, nil
 }
 
-// foldHeld carries one held record into merged (reloadLocked's union rule).
-func (enc *enclave) foldHeld(merged map[tag.UID]*ringIndex, held *KeyPairRecord) {
+// foldHeld carries one held record into merged and reports whether its material was missing from disk.
+func (enc *enclave) foldHeld(merged map[tag.UID]*ringIndex, held *KeyPairRecord) bool {
 	if enc.retractedLocked(addressOf(held)) {
 		delete(enc.unsaved, held)
 		Zero(held.PrvKey)
-		return
+		return false
 	}
 	ring := merged[recordKeyringID(held)]
 	pos := -1
@@ -223,17 +225,19 @@ func (enc *enclave) foldHeld(merged map[tag.UID]*ringIndex, held *KeyPairRecord)
 	}
 	if pos < 0 {
 		insertRecord(merged, held)
-		return
+		return true
 	}
 	onDisk := ring.records[pos]
-	if recordsEqual(onDisk, held) || (len(held.PrvKey) > 0 && len(onDisk.PrvKey) == 0) {
+	missingPrivate := len(held.PrvKey) > 0 && len(onDisk.PrvKey) == 0
+	if missingPrivate || recordsEqual(onDisk, held) {
 		ring.records[pos] = held // the held pointer carries its unsaved mark
 		Zero(onDisk.PrvKey)
 		ring.newestByType[held.KeyType] = ringNewestPubOfType(ring, held.KeyType)
-		return
+		return missingPrivate
 	}
 	delete(enc.unsaved, held)
 	Zero(held.PrvKey)
+	return false
 }
 
 // retractedLocked reports whether a held record of address no longer holds:
@@ -253,7 +257,7 @@ func (enc *enclave) retractedLocked(address recordAddress) bool {
 // reports success (the epoch-key PutKey discipline, one layer down).  Success ⟹
 // the key is on disk; a persist failure returns the error and leaves the key
 // held but unusable until a later persist succeeds.  An exact duplicate skips
-// persistence only when no install remains unsaved.  The collision rules run
+// persistence only when disk holds all retained material and no install remains unsaved. The collision rules run
 // against the tome as reloaded, so a sibling's record of the same key counts.
 func (enc *enclave) ImportKey(ctx context.Context, keyringID tag.UID, kp KeyPair) error {
 	enc.mu.Lock()
@@ -271,7 +275,8 @@ func (enc *enclave) ImportKey(ctx context.Context, keyringID tag.UID, kp KeyPair
 
 	enc.shared.mu.Lock()
 	defer enc.shared.mu.Unlock()
-	if err := enc.reloadLocked(ctx); err != nil {
+	missingHeld, err := enc.reloadLocked(ctx)
+	if err != nil {
 		return err
 	}
 
@@ -296,7 +301,7 @@ func (enc *enclave) ImportKey(ctx context.Context, keyringID tag.UID, kp KeyPair
 		return err
 	}
 	inserted := enc.revision != priorRevision
-	if !inserted && len(enc.unsaved) == 0 {
+	if !inserted && !missingHeld && len(enc.unsaved) == 0 {
 		return nil // already durable duplicate
 	}
 	if inserted {
@@ -337,7 +342,7 @@ func (enc *enclave) GenerateKey(ctx context.Context, keyringID tag.UID, spec Key
 
 	enc.shared.mu.Lock()
 	defer enc.shared.mu.Unlock()
-	if err := enc.reloadLocked(ctx); err != nil {
+	if _, err := enc.reloadLocked(ctx); err != nil {
 		return PubKey{}, err
 	}
 
@@ -408,7 +413,7 @@ func (enc *enclave) RemoveKey(ctx context.Context, ref *KeyRef) error {
 	}
 	enc.shared.mu.Lock()
 	defer enc.shared.mu.Unlock()
-	if err := enc.reloadLocked(ctx); err != nil {
+	if _, err := enc.reloadLocked(ctx); err != nil {
 		return err
 	}
 	ringID := ref.KeyringID()
@@ -639,7 +644,7 @@ func (enc *enclave) Close(ctx context.Context) error {
 
 	if len(enc.unsaved) > 0 {
 		enc.shared.mu.Lock()
-		err := enc.reloadLocked(ctx)
+		_, err := enc.reloadLocked(ctx)
 		if err == nil && len(enc.unsaved) > 0 {
 			err = enc.persistLocked(ctx)
 		}
@@ -665,7 +670,7 @@ func (enc *enclave) Persist(ctx context.Context) error {
 	}
 	enc.shared.mu.Lock()
 	defer enc.shared.mu.Unlock()
-	if err := enc.reloadLocked(ctx); err != nil {
+	if _, err := enc.reloadLocked(ctx); err != nil {
 		return err
 	}
 	return enc.persistLocked(ctx)

@@ -345,10 +345,8 @@ func TestEnclave_StalePubOnlyImportKeepsSiblingPrivate(t *testing.T) {
 	closeHandle(t, sibling)
 }
 
-// A writer that saves a tome lacking a held record (a stale snapshot, a
-// process that does not coordinate) does not shed it: the holder's next
-// persist writes it back.
-func TestEnclave_PersistRestoresRecordAStaleWriterDropped(t *testing.T) {
+// A duplicate import restores the held key when a stale writer has dropped it from the tome.
+func TestEnclave_DuplicateRestoresRecordAStaleWriterDropped(t *testing.T) {
 	ctx := context.Background()
 	store, guard := siblingRig(t)
 	holder := openCloseTestEnclave(t, store, guard)
@@ -366,16 +364,29 @@ func TestEnclave_PersistRestoresRecordAStaleWriterDropped(t *testing.T) {
 		t.Fatal(err)
 	}
 	secondRing := tag.NewID()
-	generateSigningKey(t, holder, secondRing)
+	pair := fullSigningPair(t)
+	defer pair.Zero()
+	if err := holder.ImportKey(ctx, secondRing, pair); err != nil {
+		t.Fatal(err)
+	}
+	ref := &safe.KeyRef{
+		Type:   pair.Pub.KeyType,
+		PubKey: pair.Pub.Bytes,
+	}
+	ref.SetKeyringID(secondRing)
 	if err := store.Save(ctx, staleTome); err != nil {
 		t.Fatal(err)
 	}
-	if signingKeyOnDisk(t, store, guard, secondRing) {
+	if rawKeyOnDisk(t, store, guard, ref) {
 		t.Fatal("premise void: the stale writer's tome holds the second install")
 	}
-	generateSigningKey(t, holder, tag.NewID())
-	if !signingKeyOnDisk(t, store, guard, secondRing) {
-		t.Fatal("the holder's persist shed a record the stale writer dropped")
+	if err := holder.ImportKey(ctx, secondRing, pair); err != nil {
+		t.Fatal(err)
+	}
+	reader := openCloseTestEnclave(t, &uncoordinatedStore{inner: store}, guard)
+	defer closeHandle(t, reader)
+	if !reader.CanSign(ref) {
+		t.Fatal("the duplicate import did not restore the signing key to disk")
 	}
 	if !signingKeyOnDisk(t, store, guard, firstRing) {
 		t.Fatal("the holder's persist lost its first install")
@@ -433,7 +444,9 @@ func TestEnclave_ReloadKeepsThePrivateHalf(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeTomeHolding(mintedRing, safe.KeyPair{Pub: minted.Pub})
-	generateSigningKey(t, holder, tag.NewID())
+	if err := holder.ImportKey(ctx, mintedRing, minted); err != nil {
+		t.Fatal(err)
+	}
 	reader := openCloseTestEnclave(t, store, guard)
 	if !reader.CanSign(refFor(mintedRing, minted)) {
 		t.Fatal("a pub-only tome shed the holder's private half from disk")
