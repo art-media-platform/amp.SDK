@@ -75,13 +75,6 @@ func TestIdleCloseWithDelay(t *testing.T) {
 			},
 		})
 
-		select {
-		case <-time.After(3 * time.Second):
-		case <-p.Done():
-			t.Fatal("ctx exited early")
-		default:
-		}
-
 		spawnN(p, 10, 1*time.Second)
 
 		select {

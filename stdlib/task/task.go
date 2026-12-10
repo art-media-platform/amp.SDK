@@ -124,14 +124,24 @@ func (c *ctx) CloseWhenIdle(delay time.Duration) {
 	c.mu.Unlock()
 
 	if spawn {
-		go c.idleCloseLoop()
+		go c.idleCloseLoop(idleTimerExpired)
+	}
+}
+
+func idleTimerExpired(timer *time.Timer, wake <-chan struct{}) bool {
+	select {
+	case <-timer.C:
+		return true
+	case <-wake:
+		timer.Stop()
+		return false
 	}
 }
 
 // idleCloseLoop closes c once it has stayed idle for idleDelay, honoring any
 // PreventIdleClose floor. Exactly one runs at a time, guarded by c.idleLoop;
 // CloseWhenIdle either starts it or nudges the running one via signalChange.
-func (c *ctx) idleCloseLoop() {
+func (c *ctx) idleCloseLoop(expired func(*time.Timer, <-chan struct{}) bool) {
 	for {
 		c.mu.Lock()
 		if c.state != Running || c.idleDelay <= 0 {
@@ -146,11 +156,7 @@ func (c *ctx) idleCloseLoop() {
 		c.mu.Unlock()
 
 		if active > 0 {
-			// Busy: re-evaluate when the work count or close-state changes.
-			select {
-			case <-wake:
-			case <-c.Closing():
-			}
+			<-wake
 			continue
 		}
 
@@ -161,25 +167,19 @@ func (c *ctx) idleCloseLoop() {
 				dur = until
 			}
 		}
-		timer := time.NewTimer(dur)
-		select {
-		case <-timer.C:
-			c.mu.Lock()
-			ready := c.active == c.exempt && c.idleDelay > 0 &&
-				(c.idleFloor.IsZero() || !time.Now().Before(c.idleFloor))
-			if ready {
-				c.idleLoop = false
-				c.close()
-			}
-			c.mu.Unlock()
-			if ready {
-				return
-			}
-		case <-wake:
-			timer.Stop()
-		case <-c.Closing():
-			timer.Stop()
+		if !expired(time.NewTimer(dur), wake) {
+			continue
 		}
+		c.mu.Lock()
+		// A timer may close only the idle period whose wake channel it sampled.
+		if c.changed != wake {
+			c.mu.Unlock()
+			continue
+		}
+		c.idleLoop = false
+		c.close()
+		c.mu.Unlock()
+		return
 	}
 }
 
