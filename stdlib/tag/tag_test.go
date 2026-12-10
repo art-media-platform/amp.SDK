@@ -1,6 +1,7 @@
 package tag_test
 
 import (
+	"errors"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -286,5 +287,45 @@ func TestUID_ParseBase32Full(t *testing.T) {
 	}
 	if _, err := tag.UID_ParseBase32Full("not a uid"); err == nil {
 		t.Fatal("garbage parsed")
+	}
+}
+
+func TestUIDBase32Width(test *testing.T) {
+	allOnes := tag.UID{^uint64(0), ^uint64(0)}
+	for _, sample := range []struct {
+		text string
+		want tag.UID
+		err  error
+	}{
+		{"7zzzz-zzzzz-zzzzzz-zzzzz-zzzzz", allOnes, nil},
+		{"7" + strings.Repeat("Z", 25), allOnes, nil},
+		{"8ZZZZ-ZZZZZ-ZZZZZZ-ZZZZZ-ZZZZZ", tag.UID{}, tag.ErrUnrecognizedFormat},
+		{"8" + strings.Repeat("z", 25), tag.UID{}, tag.ErrUnrecognizedFormat},
+	} {
+		test.Run(sample.text, func(test *testing.T) {
+			for _, parse := range []func(string) (tag.UID, error){tag.UID_ParseBase32, tag.UID_ParseBase32Full} {
+				got, err := parse(sample.text)
+				if got != sample.want || !errors.Is(err, sample.err) {
+					test.Errorf("got (%v, %v), want (%v, %v)", got, err, sample.want, sample.err)
+				}
+			}
+		})
+	}
+}
+
+func TestUIDBase32RoundTrip(test *testing.T) {
+	for _, want := range []tag.UID{
+		{}, {0, 1}, {0, ^uint64(0)}, {1, 0},
+		{0x123456789abcdef0, 0xfedcba9876543210}, {^uint64(0), ^uint64(0)},
+	} {
+		text := want.Base32()
+		if got, err := tag.UID_ParseBase32(text); got != want || err != nil {
+			test.Errorf("UID_ParseBase32(%q) = (%v, %v), want %v", text, got, err, want)
+		}
+		if !want.IsNil() {
+			if got, err := tag.UID_ParseBase32Full(text); got != want || err != nil {
+				test.Errorf("UID_ParseBase32Full(%q) = (%v, %v), want %v", text, got, err, want)
+			}
+		}
 	}
 }

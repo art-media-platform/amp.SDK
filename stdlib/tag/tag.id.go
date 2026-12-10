@@ -786,8 +786,8 @@ func (id *UID) EnsureSet(src UID) {
 }
 
 // UID_ParseBase32 parses a UID from base32 text in either case, ignoring '-'
-// and whitespace wherever they appear; any other character, or more than
-// UID_Base32Length digits, is ErrUnrecognizedFormat.
+// and whitespace wherever they appear. It requires 1 to UID_Base32Length
+// digits representing an unsigned 128-bit integer.
 func UID_ParseBase32(text string) (UID, error) {
 	digits := make([]byte, 0, UID_Base32Length)
 
@@ -807,7 +807,8 @@ func UID_ParseBase32(text string) (UID, error) {
 		digits = append(digits, digit-1)
 	}
 
-	if len(digits) == 0 {
+	// At full width only three bits of the first digit fit.
+	if len(digits) == 0 || (len(digits) == UID_Base32Length && digits[0] > 7) {
 		return UID{}, ErrUnrecognizedFormat
 	}
 
